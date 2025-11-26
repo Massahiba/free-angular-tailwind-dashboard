@@ -196,7 +196,13 @@ layer(base);
 }
 
 @utility menu-item-active {
-  @apply bg-brand-50 text-brand-500 dark:bg-brand-500/[0.12] dark:text-brand-400;
+  @apply dark:text-white;
+  background-color: rgba(223, 16, 14, 0.08);
+  color: rgb(223, 16, 14);
+}
+.dark @utility menu-item-active {
+  background-color: rgba(223, 16, 14, 0.12);
+  color: rgb(223, 16, 14);
 }
 
 @utility menu-item-inactive {
@@ -206,9 +212,9 @@ layer(base);
 @utility menu-item-icon {
   @apply text-gray-500 group-hover:text-gray-700 dark:text-gray-400;
 }
-
+/* //changement de couleur pour l'icon active de text-brand-500 to text-black */
 @utility menu-item-icon-active {
-  @apply text-brand-500 dark:text-brand-400;
+  @apply text-black dark:text-gray-300;
 }
 
 @utility menu-item-icon-size {
@@ -237,7 +243,13 @@ layer(base);
   @apply relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-theme-sm font-medium;
 }
 @utility menu-dropdown-item-active {
-  @apply bg-brand-50 text-brand-500 dark:bg-brand-500/[0.12] dark:text-brand-400;
+  @apply dark:text-white;
+  background-color: rgba(223, 16, 14, 0.08);
+  color: rgb(223, 16, 14);
+}
+.dark @utility menu-dropdown-item-active {
+  background-color: rgba(223, 16, 14, 0.12);
+  color: rgb(223, 16, 14);
 }
 
 @utility menu-dropdown-item-inactive {
