@@ -277,7 +277,7 @@ export class UtilisateursComponent implements OnInit {
     switch(role) {
       case 'admin':
         return 'error';      // Rouge
-      case 'moderator':
+      case 'chef de service':
         return 'warning';    // Orange
       case 'user':
         return 'info';       // Bleu

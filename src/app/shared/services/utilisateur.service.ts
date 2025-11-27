@@ -19,46 +19,46 @@ export class UtilisateurService {
   private utilisateurs: Utilisateur[] = [
     {
       id: 1,
-      nom: 'Dupont',
+      nom: 'ZONGO',
       prenom: 'Jean',
-      email: 'jean.dupont@example.com',
-      telephone: '+33 6 12 34 56 78',
+      email: 'jean.ZON@example.com',
+      telephone: '+226 70 00 00 00',
       role: 'admin',
       statut: 'actif'
     },
     {
       id: 2,
-      nom: 'Martin',
+      nom: 'YABRE',
       prenom: 'Marie',
-      email: 'marie.martin@example.com',
-      telephone: '+33 6 98 76 54 32',
-      role: 'moderator',
+      email: 'marie.yabre@example.com',
+      telephone: '+226 70 22 33 44',
+      role: 'chef de service',
       statut: 'actif'
     },
     {
       id: 3,
-      nom: 'Durand',
+      nom: 'COULIBALY',
       prenom: 'Pierre',
-      email: 'pierre.durand@example.com',
-      telephone: '+33 6 11 22 33 44',
+      email: 'pierre.coulibaly@example.com',
+      telephone: '+226 70 33 44 55',
       role: 'user',
       statut: 'actif'
     },
     {
       id: 4,
-      nom: 'Lefevre',
+      nom: 'ZOMA',
       prenom: 'Sophie',
-      email: 'sophie.lefevre@example.com',
-      telephone: '+33 6 55 66 77 88',
+      email: 'sophie.zoma@example.com',
+      telephone: '+ 226 70 55 66 77 88',
       role: 'user',
       statut: 'inactif'
     },
     {
       id: 5,
-      nom: 'Moreau',
+      nom: 'TRAORE',
       prenom: 'Luc',
-      email: 'luc.moreau@example.com',
-      telephone: '+33 6 99 88 77 66',
+      email: 'luc.traore@example.com',
+      telephone: '+226 70 11 22 33',
       role: 'user',
       statut: 'actif'
     }
