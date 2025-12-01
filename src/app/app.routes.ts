@@ -28,11 +28,14 @@ import { VidangesComponent } from './pages/vidanges/vidanges.component';
 import { VisistesTechniquesComponent } from './pages/visites-techniques/visites-techniques.component';
 import { PannesComponent } from './pages/pannes/pannes.component';
 import { DotationsCarburantComponent } from './pages/dotations-carburant/dotations-carburant.component';
+import { ResetPasswordComponent } from './pages/auth-pages/reset-password/reset-password.component';
+import { AuthGuard, NoAuthGuard } from './shared/guards/auth.guard';
 
 export const routes: Routes = [
   {
     path:'',
     component:AppLayoutComponent,
+    canActivate: [AuthGuard],
     children:[
       {
         path: '',
@@ -174,16 +177,24 @@ export const routes: Routes = [
       },
     ]
   },
-  // auth pages
+  // auth pages - Protected by NoAuthGuard (redirect to dashboard if already authenticated)
   {
-    path:'signin',
-    component:SignInComponent,
-    title:'Angular Sign In Dashboard | TailAdmin - Angular Admin Dashboard Template'
+    path: 'signin',
+    component: SignInComponent,
+    canActivate: [NoAuthGuard],
+    title: 'Sign In | O\'ParcGest - Gestion de Parc Automobile'
   },
   {
-    path:'signup',
-    component:SignUpComponent,
-    title:'Angular Sign Up Dashboard | TailAdmin - Angular Admin Dashboard Template'
+    path: 'signup',
+    component: SignUpComponent,
+    canActivate: [NoAuthGuard],
+    title: 'Sign Up | O\'ParcGest - Gestion de Parc Automobile'
+  },
+  {
+    path: 'reset-password',
+    component: ResetPasswordComponent,
+    canActivate: [NoAuthGuard],
+    title: 'Reset Password | O\'ParcGest - Gestion de Parc Automobile'
   },
   // error pages
   {

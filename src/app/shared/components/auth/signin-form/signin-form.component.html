@@ -76,6 +76,29 @@
         </div>
       </div>
 
+      <!-- Error Message -->
+      @if (errorMessage) {
+      <div class="p-4 mb-6 border border-error-200 rounded-lg bg-error-50 dark:bg-error-500/10 dark:border-error-700">
+        <div class="flex items-start gap-3">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" class="flex-shrink-0 fill-error-500 dark:fill-error-400">
+            <path d="M10 1.875C5.61719 1.875 2.1875 5.30469 2.1875 9.6875C2.1875 14.0703 5.61719 17.5 10 17.5C14.3828 17.5 17.8125 14.0703 17.8125 9.6875C17.8125 5.30469 14.3828 1.875 10 1.875ZM10 15.625C6.57812 15.625 3.9375 13.0234 3.9375 9.6875C3.9375 6.38281 6.57812 3.75 10 3.75C13.4219 3.75 16.0625 6.38281 16.0625 9.6875C16.0625 13.0234 13.4219 15.625 10 15.625ZM10.3125 5.625H9.6875V10.3125H10.3125V5.625ZM10.3125 11.25H9.6875V12.5H10.3125V11.25Z"></path>
+          </svg>
+          <div class="flex-1">
+            <p class="text-sm font-medium text-error-700 dark:text-error-200">{{ errorMessage }}</p>
+          </div>
+          <button
+            type="button"
+            (click)="clearError()"
+            class="text-error-500 hover:text-error-600 dark:text-error-400 dark:hover:text-error-300"
+          >
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" class="fill-current">
+              <path d="M15.8343 4.33348C15.7422 4.24121 15.5924 4.24121 15.5002 4.33348L10 9.83374L4.5002 4.33348C4.40796 4.24121 4.25813 4.24121 4.16589 4.33348C4.07362 4.42574 4.07362 4.57556 4.16589 4.66782L9.66589 10.168L4.16589 15.6683C4.07362 15.7605 4.07362 15.9104 4.16589 16.0026C4.20892 16.0457 4.27095 16.0672 4.33301 16.0672C4.39509 16.0672 4.45712 16.0457 4.5002 16.0026L10 10.5026L15.5002 16.0026C15.5432 16.0457 15.6052 16.0672 15.6673 16.0672C15.7294 16.0672 15.7914 16.0457 15.8343 16.0026C15.9266 15.9104 15.9266 15.7605 15.8343 15.6683L10.3343 10.168L15.8343 4.66782C15.9266 4.57556 15.9266 4.42574 15.8343 4.33348Z"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+      }
+
       <!-- Form -->
       <form (ngSubmit)="onSignIn()" class="space-y-6">
         <div>
@@ -83,7 +106,7 @@
           <app-input-field
             type="email"
             placeholder="info@gmail.com"
-            [value]="email"
+            [(ngModel)]="email"
             name="email"
             class="form-input"
             required
@@ -96,7 +119,7 @@
             <app-input-field
               [type]="showPassword ? 'text' : 'password'"
               placeholder="Enter your password"
-              [value]="password"
+              [(ngModel)]="password"
               name="password"
               class="form-input"
               required
@@ -132,9 +155,20 @@
         <app-button
           className="w-full"
           size="sm"
+          [disabled]="isLoading"
           (btnClick)="onSignIn()"
         >
-          Sign in
+          @if (isLoading) {
+            <span class="inline-flex items-center gap-2">
+              <svg class="w-4 h-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              <span>Connexion en cours...</span>
+            </span>
+          } @else {
+            Sign in
+          }
         </app-button>
       </form>
 
