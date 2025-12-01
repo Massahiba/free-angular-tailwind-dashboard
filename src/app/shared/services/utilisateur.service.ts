@@ -1,13 +1,60 @@
 import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
 
-interface Utilisateur {
+// ============================================================
+//  INTERFACE UTILISATEUR (aligné avec le schéma Django)
+// ============================================================
+/**
+ * Interface représentant un Utilisateur selon le schéma Django AbstractUser
+ * 
+ * Champs Django:
+ * - id: BigAutoField (clé primaire)
+ * - username: CharField unique (identifiant unique)
+ * - email: EmailField unique
+ * - first_name: CharField (prénom)
+ * - last_name: CharField (nom)
+ * - telephone: CharField (optionnel)
+ * - password: CharField (hashed, ne jamais renvoyer par l'API)
+ * - is_active: BooleanField (remplace "statut")
+ * - is_staff: BooleanField (droits administrateur)
+ * - is_superuser: BooleanField (super administrateur)
+ * - date_joined: DateTimeField (auto)
+ * - last_login: DateTimeField (auto)
+ * - date_creation: DateTimeField (auto)
+ * - date_modification: DateTimeField (auto)
+ * - derniere_connexion: DateTimeField (auto)
+ */
+export interface Utilisateur {
   id?: number;
-  nom: string;
-  prenom: string;
+  username: string;
   email: string;
+  first_name: string;
+  last_name: string;
   telephone?: string;
-  role: string;
-  statut: 'actif' | 'inactif';
+  is_active: boolean;
+  is_staff: boolean;
+  is_superuser: boolean;
+  date_joined?: string;
+  last_login?: string;
+  date_creation?: string;
+  date_modification?: string;
+  derniere_connexion?: string;
+}
+
+/**
+ * Payload pour la création/modification d'utilisateur
+ * (sans les champs auto-générés)
+ */
+export interface UtilisateurPayload {
+  username: string;
+  email: string;
+  first_name: string;
+  last_name: string;
+  telephone?: string;
+  is_active: boolean;
+  is_staff: boolean;
+  password?: string; // Seulement pour la création
 }
 
 @Injectable({
@@ -15,128 +62,103 @@ interface Utilisateur {
 })
 export class UtilisateurService {
 
-  // 📊 Données de démonstration (à remplacer par des appels API)
-  private utilisateurs: Utilisateur[] = [
-    {
-      id: 1,
-      nom: 'ZONGO',
-      prenom: 'Jean',
-      email: 'jean.ZON@example.com',
-      telephone: '+226 70 00 00 00',
-      role: 'admin',
-      statut: 'actif'
-    },
-    {
-      id: 2,
-      nom: 'YABRE',
-      prenom: 'Marie',
-      email: 'marie.yabre@example.com',
-      telephone: '+226 70 22 33 44',
-      role: 'chef de service',
-      statut: 'actif'
-    },
-    {
-      id: 3,
-      nom: 'COULIBALY',
-      prenom: 'Pierre',
-      email: 'pierre.coulibaly@example.com',
-      telephone: '+226 70 33 44 55',
-      role: 'user',
-      statut: 'actif'
-    },
-    {
-      id: 4,
-      nom: 'ZOMA',
-      prenom: 'Sophie',
-      email: 'sophie.zoma@example.com',
-      telephone: '+ 226 70 55 66 77 88',
-      role: 'user',
-      statut: 'inactif'
-    },
-    {
-      id: 5,
-      nom: 'TRAORE',
-      prenom: 'Luc',
-      email: 'luc.traore@example.com',
-      telephone: '+226 70 11 22 33',
-      role: 'user',
-      statut: 'actif'
-    }
-  ];
+  //  URL de base de l'API Django
+  private apiUrl = 'http://localhost:8000/api/utilisateurs';
 
-  constructor() {}
+  constructor(private http: HttpClient) {}
 
-  // 📥 RÉCUPÉRER TOUS LES UTILISATEURS
-  getUtilisateurs(): Utilisateur[] {
-    return this.utilisateurs;
+  // ============================================================
+  //  OPÉRATIONS CRUD - CONNECTÉES À L'API DJANGO
+  // ============================================================
+
+  /**
+   * RÉCUPÉRER TOUS LES UTILISATEURS
+   * @returns Observable<Utilisateur[]> Liste de tous les utilisateurs
+   */
+  getUtilisateurs(): Observable<Utilisateur[]> {
+    return this.http.get<Utilisateur[]>(this.apiUrl);
   }
 
-  // 🔍 RÉCUPÉRER UN UTILISATEUR PAR ID
-  getUtilisateur(id: number): Utilisateur | undefined {
-    return this.utilisateurs.find(u => u.id === id);
+  /**
+   * RÉCUPÉRER UN UTILISATEUR PAR ID
+   * @param id ID de l'utilisateur
+   * @returns Observable<Utilisateur> Les détails de l'utilisateur
+   */
+  getUtilisateur(id: number): Observable<Utilisateur> {
+    return this.http.get<Utilisateur>(`${this.apiUrl}/${id}/`);
   }
 
-  // ➕ CRÉER UN UTILISATEUR
-  createUtilisateur(utilisateur: Utilisateur): Utilisateur {
-    const newUser: Utilisateur = {
-      ...utilisateur,
-      id: Math.max(...this.utilisateurs.map(u => u.id || 0), 0) + 1
-    };
-    this.utilisateurs.push(newUser);
-    
-    // 📡 À remplacer par : return this.http.post('/api/utilisateurs', utilisateur)
-    console.log('Utilisateur créé:', newUser);
-    
-    return newUser;
+  /**
+   * ➕ CRÉER UN NOUVEL UTILISATEUR
+   * @param utilisateur Données de l'utilisateur à créer
+   * @returns Observable<Utilisateur> Utilisateur créé avec ID généré
+   */
+  createUtilisateur(utilisateur: UtilisateurPayload): Observable<Utilisateur> {
+    return this.http.post<Utilisateur>(this.apiUrl, utilisateur);
   }
 
-  // ✏️ MODIFIER UN UTILISATEUR
-  updateUtilisateur(id: number, utilisateur: Utilisateur): Utilisateur | undefined {
-    const index = this.utilisateurs.findIndex(u => u.id === id);
-    if (index !== -1) {
-      this.utilisateurs[index] = { ...utilisateur, id };
-      
-      // 📡 À remplacer par : return this.http.put(`/api/utilisateurs/${id}`, utilisateur)
-      console.log('Utilisateur modifié:', this.utilisateurs[index]);
-      
-      return this.utilisateurs[index];
-    }
-    return undefined;
+  /**
+   *  MODIFIER UN UTILISATEUR EXISTANT
+   * @param id ID de l'utilisateur à modifier
+   * @param utilisateur Données mises à jour
+   * @returns Observable<Utilisateur> Utilisateur modifié
+   */
+  updateUtilisateur(id: number, utilisateur: Partial<UtilisateurPayload>): Observable<Utilisateur> {
+    return this.http.put<Utilisateur>(`${this.apiUrl}/${id}/`, utilisateur);
   }
 
-  // 🗑️ SUPPRIMER UN UTILISATEUR
-  deleteUtilisateur(id: number): boolean {
-    const index = this.utilisateurs.findIndex(u => u.id === id);
-    if (index !== -1) {
-      this.utilisateurs.splice(index, 1);
-      
-      // 📡 À remplacer par : return this.http.delete(`/api/utilisateurs/${id}`)
-      console.log('Utilisateur supprimé avec ID:', id);
-      
-      return true;
-    }
-    return false;
+  /**
+   *  SUPPRIMER UN UTILISATEUR
+   * @param id ID de l'utilisateur à supprimer
+   * @returns Observable<void> Confirmation de suppression
+   */
+  deleteUtilisateur(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${id}/`);
   }
 
-  // 🔍 FILTRER LES UTILISATEURS PAR RÔLE
-  getUtilisateursByRole(role: string): Utilisateur[] {
-    return this.utilisateurs.filter(u => u.role === role);
+  // ============================================================
+  //  MÉTHODES UTILITAIRES
+  // ============================================================
+
+  /**
+   *  FILTRER LES UTILISATEURS ACTIFS
+   * @returns Observable<Utilisateur[]> Liste des utilisateurs actifs
+   */
+  getUtilisateursActifs(): Observable<Utilisateur[]> {
+    return this.http.get<Utilisateur[]>(`${this.apiUrl}?is_active=true`);
   }
 
-  // 🔍 FILTRER LES UTILISATEURS PAR STATUT
-  getUtilisateursByStatut(statut: string): Utilisateur[] {
-    return this.utilisateurs.filter(u => u.statut === statut);
+  /**
+   *  FILTRER LES UTILISATEURS INACTIFS
+   * @returns Observable<Utilisateur[]> Liste des utilisateurs inactifs
+   */
+  getUtilisateursInactifs(): Observable<Utilisateur[]> {
+    return this.http.get<Utilisateur[]>(`${this.apiUrl}?is_active=false`);
   }
 
-  // 📊 OBTENIR LES STATISTIQUES
-  getStatistiques() {
-    return {
-      total: this.utilisateurs.length,
-      actifs: this.utilisateurs.filter(u => u.statut === 'actif').length,
-      inactifs: this.utilisateurs.filter(u => u.statut === 'inactif').length,
-      admins: this.utilisateurs.filter(u => u.role === 'admin').length,
-      moderators: this.utilisateurs.filter(u => u.role === 'moderator').length,
-      users: this.utilisateurs.filter(u => u.role === 'user').length
-    };
+  /**
+   * FILTRER LES ADMINISTRATEURS
+   * @returns Observable<Utilisateur[]> Liste des administrateurs
+   */
+  getAdministrateurs(): Observable<Utilisateur[]> {
+    return this.http.get<Utilisateur[]>(`${this.apiUrl}?is_staff=true`);
+  }
+
+  /**
+   *  VÉRIFIER SI UN USERNAME EST DISPONIBLE
+   * @param username Username à vérifier
+   * @returns Observable<{available: boolean}>
+   */
+  checkUsernameAvailable(username: string): Observable<{available: boolean}> {
+    return this.http.get<{available: boolean}>(`${this.apiUrl}/check-username/?username=${username}`);
+  }
+
+  /**
+   *  VÉRIFIER SI UN EMAIL EST DISPONIBLE
+   * @param email Email à vérifier
+   * @returns Observable<{available: boolean}>
+   */
+  checkEmailAvailable(email: string): Observable<{available: boolean}> {
+    return this.http.get<{available: boolean}>(`${this.apiUrl}/check-email/?email=${email}`);
   }
 }
