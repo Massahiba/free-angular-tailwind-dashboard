@@ -70,16 +70,20 @@ export class SigninFormComponent implements OnInit, OnDestroy {
   }
 
   onSignIn() {
+    // Nettoyer les espaces au début et à la fin
+    const cleanUsername = this.username?.trim() || '';
+    const cleanPassword = this.password?.trim() || '';
+
     // Valider les champs
-    if (!this.username || !this.password) {
+    if (!cleanUsername || !cleanPassword) {
       this.errorMessage = 'Veuillez remplir tous les champs';
       return;
     }
 
     // Créer la requête de login
     const credentials: LoginRequest = {
-      username: this.username,
-      password: this.password
+      username: cleanUsername,
+      password: cleanPassword
     };
 
     // Appeler le service d'authentification
