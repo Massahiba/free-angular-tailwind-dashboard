@@ -32,6 +32,7 @@ export class SignupFormComponent implements OnInit, OnDestroy {
   // Form inputs
   fname = '';
   lname = '';
+  username = '';
   email = '';
   telephone = '';
   password = '';
@@ -75,7 +76,7 @@ export class SignupFormComponent implements OnInit, OnDestroy {
 
   onSignUp() {
     // Valider les champs requis
-    if (!this.fname || !this.lname || !this.email || !this.password || !this.confirmPassword) {
+    if (!this.fname || !this.lname || !this.username || !this.email || !this.password || !this.confirmPassword) {
       this.errorMessage = 'Veuillez remplir tous les champs obligatoires';
       return;
     }
@@ -100,7 +101,7 @@ export class SignupFormComponent implements OnInit, OnDestroy {
 
     // Créer la requête d'inscription
     const registerData: RegisterRequest = {
-      username: this.email, // Utiliser l'email comme username
+      username: this.username,
       email: this.email,
       first_name: this.fname,
       last_name: this.lname,
@@ -118,6 +119,7 @@ export class SignupFormComponent implements OnInit, OnDestroy {
         // Réinitialiser le formulaire
         this.fname = '';
         this.lname = '';
+        this.username = '';
         this.email = '';
         this.telephone = '';
         this.password = '';

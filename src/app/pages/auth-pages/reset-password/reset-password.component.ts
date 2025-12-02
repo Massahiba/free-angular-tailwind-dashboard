@@ -99,31 +99,44 @@ export class ResetPasswordComponent implements OnInit, OnDestroy {
    * ÉTAPE 1: Demander la réinitialisation du mot de passe
    */
   onRequestReset(): void {
+    // Vérifier si l'email est vide
     if (!this.email) {
       this.errorMessage = 'Veuillez entrer votre email';
       return;
     }
 
+    // Valider le format de l'email avec une regex
     if (!this.isValidEmail(this.email)) {
       this.errorMessage = 'Veuillez entrer un email valide';
       return;
     }
 
+    // Appeler le service pour envoyer la demande de réinitialisation au backend
     this.authService.requestPasswordReset(this.email).pipe(
+      // Annuler automatiquement l'abonnement si le composant est détruit (évite les fuites mémoire)
       takeUntil(this.destroy$)
     ).subscribe({
+      // Callback exécuté en cas de succès de la requête HTTP
       next: (response: any) => {
+        // Afficher un message de succès à l'utilisateur
         this.successMessage = 'Un lien de réinitialisation a été envoyé à votre email. Vérifiez votre boîte de réception.';
+        // Effacer les messages d'erreur précédents
         this.errorMessage = null;
+        // Marquer que l'email a été envoyé (pour mettre à jour l'UI)
         this.resetSent = true;
+        // Vider le champ email pour des raisons de sécurité
         this.email = '';
 
+        // Rediriger vers la page de connexion après 3 secondes
         setTimeout(() => {
           this.router.navigate(['/signin']);
         }, 3000);
       },
+      // Callback exécuté en cas d'erreur de la requête HTTP
       error: (error) => {
+        // Logger l'erreur dans la console pour le débogage
         console.error('Erreur lors de la demande de réinitialisation:', error);
+        // Note: l'erreur est aussi gérée automatiquement par authService.error$ (lignes 84-89)
       }
     });
   }

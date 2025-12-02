@@ -31,7 +31,7 @@ export class SigninFormComponent implements OnInit, OnDestroy {
   isChecked = false;
   
   // Form inputs
-  email = '';
+  username = '';
   password = '';
   
   // State management
@@ -71,20 +71,14 @@ export class SigninFormComponent implements OnInit, OnDestroy {
 
   onSignIn() {
     // Valider les champs
-    if (!this.email || !this.password) {
+    if (!this.username || !this.password) {
       this.errorMessage = 'Veuillez remplir tous les champs';
-      return;
-    }
-
-    // Valider le format email
-    if (!this.isValidEmail(this.email)) {
-      this.errorMessage = 'Veuillez entrer un email valide';
       return;
     }
 
     // Créer la requête de login
     const credentials: LoginRequest = {
-      username: this.email, // L'API utilise username, donc on envoie email comme username
+      username: this.username,
       password: this.password
     };
 
@@ -94,7 +88,7 @@ export class SigninFormComponent implements OnInit, OnDestroy {
     ).subscribe({
       next: () => {
         // Réinitialiser le formulaire
-        this.email = '';
+        this.username = '';
         this.password = '';
         this.isChecked = false;
         
@@ -105,14 +99,6 @@ export class SigninFormComponent implements OnInit, OnDestroy {
         console.error('Erreur de connexion:', error);
       }
     });
-  }
-
-  /**
-   * Valider le format d'un email
-   */
-  private isValidEmail(email: string): boolean {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email);
   }
 
   /**

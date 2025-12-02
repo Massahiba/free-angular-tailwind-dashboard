@@ -196,13 +196,14 @@ layer(base);
 }
 
 @utility menu-item-active {
-  @apply dark:text-white;
+  @apply text-white;
   background-color: rgba(223, 16, 14, 0.08);
   color: rgb(223, 16, 14);
-}
-.dark @utility menu-item-active {
-  background-color: rgba(223, 16, 14, 0.12);
-  color: rgb(223, 16, 14);
+  
+  .dark & {
+    background-color: rgba(223, 16, 14, 0.12);
+    color: rgb(223, 16, 14);
+  }
 }
 
 @utility menu-item-inactive {
@@ -243,13 +244,14 @@ layer(base);
   @apply relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-theme-sm font-medium;
 }
 @utility menu-dropdown-item-active {
-  @apply dark:text-white;
+  @apply text-white;
   background-color: rgba(223, 16, 14, 0.08);
   color: rgb(223, 16, 14);
-}
-.dark @utility menu-dropdown-item-active {
-  background-color: rgba(223, 16, 14, 0.12);
-  color: rgb(223, 16, 14);
+  
+  .dark & {
+    background-color: rgba(223, 16, 14, 0.12);
+    color: rgb(223, 16, 14);
+  }
 }
 
 @utility menu-dropdown-item-inactive {

@@ -286,12 +286,12 @@ export class AuthService {
    * @param email Email de l'utilisateur
    * @returns Observable<{detail: string}>
    */
-  requestPasswordReset(email: string): Observable<{detail: string}> {
+  requestPasswordReset(username: string): Observable<{detail: string}> {
     this.loadingSubject.next(true);
     this.errorSubject.next(null);
 
     return this.http.post<{detail: string}>(this.passwordResetUrl, { 
-      email 
+      username 
     }).pipe(
       tap(() => {
         this.loadingSubject.next(false);
