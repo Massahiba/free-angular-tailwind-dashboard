@@ -62,7 +62,7 @@
           <div class="relative">
             <app-input-field
               [type]="showPassword ? 'text' : 'password'"
-              placeholder="Enter your password"
+              placeholder="Entrer votre mot de passe"
               [(ngModel)]="password"
               name="password"
               class="form-input"
@@ -90,7 +90,7 @@
           </div>
           <a
             routerLink="/reset-password"
-            class="text-sm text-brand-500 hover:text-brand-600 dark:text-brand-400"
+            class="text-sm bg-gradient-to-r from-red-500 to-red-700 bg-clip-text text-transparent hover:from-red-600 hover:to-red-800 dark:from-red-400 dark:to-red-600"
           >
             Mot de passe oublié ?
           </a>
@@ -111,7 +111,7 @@
               <span>Connexion en cours...</span>
             </span>
           } @else {
-            Sign in
+            Se connecter
           }
         </app-button>
       </form>
@@ -121,7 +121,7 @@
           Vous n'avez pas de compte ?
           <a
             routerLink="/signup"
-            class="text-brand-500 hover:text-brand-600 dark:text-brand-400"
+            class="bg-gradient-to-r from-red-500 to-red-700 bg-clip-text text-transparent hover:from-red-600 hover:to-red-800 dark:from-red-400 dark:to-red-600"
           >
             S'inscrire
           </a>

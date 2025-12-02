@@ -115,7 +115,7 @@ export class UtilisateursComponent implements OnInit, OnDestroy {
           console.log('Utilisateurs chargés:', data);
         },
         error: (error) => {
-          console.error('❌Erreur lors du chargement:', error);
+          console.error('Erreur lors du chargement:', error);
           this.errorMessage = 'Impossible de charger les utilisateurs. Vérifiez que l\'API Django est en cours d\'exécution.';
           this.isLoading = false;
         }
