@@ -25,13 +25,20 @@ export class AuthInterceptor implements HttpInterceptor {
   intercept(request: HttpRequest<unknown>, next: HttpHandler): Observable<HttpEvent<unknown>> {
     // Ajouter le token d'accès si disponible
     const token = this.authService.getAccessToken();
+    console.log('Intercepteur - URL:', request.url);
+    console.log('Intercepteur - Token disponible:', token ? 'OUI' : 'NON');
+    
     if (token) {
       request = this.addToken(request, token);
+      console.log('Intercepteur - Token ajouté aux headers');
+    } else {
+      console.log('Intercepteur - Aucun token à ajouter');
     }
 
     return next.handle(request).pipe(
       catchError(error => {
         if (error instanceof HttpErrorResponse && error.status === 401) {
+          console.log('Intercepteur - Erreur 401 détectée');
           return this.handle401Error(request, next);
         } else {
           return throwError(() => error);

@@ -178,9 +178,14 @@ export class AuthService {
 
     return this.http.post<TokenResponse>(this.loginUrl, credentials).pipe(
       tap((response) => {
+        console.log('login() - Réponse reçue, tokens:', response);
         this.setTokens(response);
+        console.log('login() - Tokens sauvegardés, appel getUserInfo()...');
         // Charger les infos utilisateur après login réussi
-        this.getUserInfo().subscribe();
+        this.getUserInfo().subscribe({
+          next: (user) => console.log('login() - getUserInfo() réussi:', user),
+          error: (err) => console.error('login() - getUserInfo() échoué:', err)
+        });
         this.loadingSubject.next(false);
       }),
       catchError((error) => {
@@ -217,13 +222,22 @@ export class AuthService {
    * @returns Observable<AuthUser>
    */
   getUserInfo(): Observable<AuthUser> {
+    const token = this.getAccessToken();
+    console.log('getUserInfo() - Token présent:', token ? 'OUI' : 'NON');
+    if (token) {
+      console.log('getUserInfo() - Token:', token.substring(0, 20) + '...');
+    }
+    
     return this.http.get<AuthUser>(this.meUrl).pipe(
       tap((user) => {
+        console.log('getUserInfo() - Utilisateur récupéré:', user);
         this.currentUserSubject.next(user);
         localStorage.setItem('current_user', JSON.stringify(user));
       }),
       catchError((error) => {
         console.error('Erreur lors de la récupération des infos utilisateur:', error);
+        console.error('getUserInfo() - URL appelée:', this.meUrl);
+        console.error('getUserInfo() - Token au moment de l\'erreur:', this.getAccessToken() ? 'présent' : 'absent');
         return throwError(() => error);
       })
     );
