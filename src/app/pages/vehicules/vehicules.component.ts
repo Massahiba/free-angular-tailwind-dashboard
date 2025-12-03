@@ -5,6 +5,8 @@ import { VehiculeService } from '../../shared/services/vehicule.service';
 import { PageBreadcrumbComponent } from '../../shared/components/common/page-breadcrumb/page-breadcrumb.component';
 import { ComponentCardComponent } from '../../shared/components/common/component-card/component-card.component';
 import { BadgeComponent } from '../../shared/components/ui/badge/badge.component';
+import { ModalComponent } from '../../shared/components/ui/modal/modal.component';
+import { FormFieldComponent } from '../../shared/components/ui/form-field/form-field.component';
 
 interface Vehicule {
   id?: number;
@@ -21,7 +23,7 @@ interface Vehicule {
 @Component({
   selector: 'app-vehicules',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageBreadcrumbComponent, ComponentCardComponent, BadgeComponent],
+  imports: [CommonModule, FormsModule, PageBreadcrumbComponent, ComponentCardComponent, BadgeComponent, ModalComponent, FormFieldComponent],
   templateUrl: './vehicules.component.html',
   styles: ``
 })

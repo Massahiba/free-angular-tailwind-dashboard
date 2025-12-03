@@ -4,29 +4,32 @@ import {
   Input,
   Output,
   EventEmitter,
-  ElementRef,
   OnInit,
   OnDestroy,
-  HostListener
+  OnChanges
 } from '@angular/core';
 
 @Component({
   selector: 'app-modal',
-  imports: [
-    CommonModule,
-  ],
+  standalone: true,
+  imports: [CommonModule],
   templateUrl: './modal.component.html',
   styles: ``
 })
-export class ModalComponent {
+export class ModalComponent implements OnInit, OnDestroy, OnChanges {
 
   @Input() isOpen = false;
-  @Output() close = new EventEmitter<void>();
-  @Input() className = '';
+  @Input() title = '';
+  @Input() actionLabel = 'Sauvegarder';
+  @Input() size: 'sm' | 'md' | 'lg' | 'xl' = 'md';
+  @Input() isLoading = false;
+  @Input() isDeleteModal = false;
+  @Input() closeOnOverlayClick = true;
   @Input() showCloseButton = true;
-  @Input() isFullscreen = false;
-
-  constructor(private el: ElementRef) {}
+  @Input() showFooter = true;
+  
+  @Output() close = new EventEmitter<void>();
+  @Output() action = new EventEmitter<void>();
 
   ngOnInit() {
     if (this.isOpen) {
@@ -42,20 +45,17 @@ export class ModalComponent {
     document.body.style.overflow = this.isOpen ? 'hidden' : 'unset';
   }
 
-  onBackdropClick(event: MouseEvent) {
-    if (!this.isFullscreen) {
-      this.close.emit();
-    }
+  onClose() {
+    this.close.emit();
   }
 
-  onContentClick(event: MouseEvent) {
-    event.stopPropagation();
+  onAction() {
+    this.action.emit();
   }
 
-  @HostListener('document:keydown.escape', ['$event'])
-  onEscape(event: KeyboardEvent) {
-    if (this.isOpen) {
-      this.close.emit();
+  onOverlayClick() {
+    if (this.closeOnOverlayClick) {
+      this.onClose();
     }
   }
 }
