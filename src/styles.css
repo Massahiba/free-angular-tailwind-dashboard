@@ -879,3 +879,66 @@ pre[class*="language-"] {
 pre[class*="language-"].line-numbers {
   padding-left: 2.8em !important;
 }
+
+/* ============================================
+   ANIMATIONS PERSONNALISÉES POUR LES GRILLES
+   ============================================ */
+
+/* Animation d'énergie pulsante qui traverse les carreaux */
+@keyframes energy-pulse {
+  0%, 100% {
+    opacity: 0;
+  }
+  5% {
+    opacity: 0.3;
+  }
+  15% {
+    opacity: 0.7;
+  }
+  25% {
+    opacity: 1;
+  }
+  35% {
+    opacity: 0.7;
+  }
+  45% {
+    opacity: 0.4;
+  }
+  55% {
+    opacity: 0;
+  }
+}
+
+/* Animation décalée pour la deuxième grille */
+@keyframes energy-pulse-delayed {
+  0%, 100% {
+    opacity: 0;
+  }
+  5% {
+    opacity: 0.3;
+  }
+  15% {
+    opacity: 0.7;
+  }
+  25% {
+    opacity: 1;
+  }
+  35% {
+    opacity: 0.7;
+  }
+  45% {
+    opacity: 0.4;
+  }
+  55% {
+    opacity: 0;
+  }
+}
+
+/* Classes d'animation */
+.animate-energy-pulse {
+  animation: energy-pulse 3s ease-in-out infinite;
+}
+
+.animate-energy-pulse-delayed {
+  animation: energy-pulse-delayed 3s ease-in-out 1.5s infinite;
+}

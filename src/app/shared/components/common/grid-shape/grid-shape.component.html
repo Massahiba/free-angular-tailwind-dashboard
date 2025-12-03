@@ -1,6 +1,18 @@
 <div class="absolute right-0 top-0 -z-1 w-full max-w-[250px] xl:max-w-[450px]">
-  <img src="/images/shape/grid-01.svg" alt="grid" style="filter: brightness(0) saturate(100%) invert(18%) sepia(100%) saturate(7500%) hue-rotate(0deg) brightness(120%) contrast(130%);" class="dark:!filter-none" />
+  <div class="relative">
+    <img src="/images/shape/grid-01.svg" alt="grid" style="filter: brightness(0) saturate(100%) invert(18%) sepia(100%) saturate(7500%) hue-rotate(0deg) brightness(120%) contrast(130%);" class="dark:!filter-none" />
+    <!-- Overlay d'énergie animée -->
+    <div class="absolute inset-0 animate-energy-pulse opacity-0 pointer-events-none">
+      <img src="/images/shape/grid-01.svg" alt="grid-glow" style="filter: brightness(0) saturate(100%) invert(18%) sepia(100%) saturate(7500%) hue-rotate(0deg) brightness(300%) contrast(200%) drop-shadow(0 0 20px rgba(239, 68, 68, 0.9));" />
+    </div>
+  </div>
 </div>
 <div class="absolute bottom-0 left-0 -z-1 w-full max-w-[250px] rotate-180 xl:max-w-[450px]">
-  <img src="/images/shape/grid-01.svg" alt="grid" style="filter: brightness(0) saturate(100%) invert(18%) sepia(100%) saturate(7500%) hue-rotate(0deg) brightness(120%) contrast(130%);" class="dark:!filter-none" />
+  <div class="relative">
+    <img src="/images/shape/grid-01.svg" alt="grid" style="filter: brightness(0) saturate(100%) invert(18%) sepia(100%) saturate(7500%) hue-rotate(0deg) brightness(120%) contrast(130%);" class="dark:!filter-none" />
+    <!-- Overlay d'énergie animée avec délai -->
+    <div class="absolute inset-0 animate-energy-pulse-delayed opacity-0 pointer-events-none">
+      <img src="/images/shape/grid-01.svg" alt="grid-glow" style="filter: brightness(0) saturate(100%) invert(18%) sepia(100%) saturate(7500%) hue-rotate(0deg) brightness(300%) contrast(200%) drop-shadow(0 0 20px rgba(239, 68, 68, 0.9));" />
+    </div>
+  </div>
 </div>
