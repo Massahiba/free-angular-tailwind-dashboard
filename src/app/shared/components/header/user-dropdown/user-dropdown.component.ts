@@ -60,7 +60,9 @@ export class UserDropdownComponent implements OnInit, OnDestroy {
   }
 
   toggleDropdown() {
+    console.log('toggleDropdown appelé, isOpen avant:', this.isOpen);
     this.isOpen = !this.isOpen;
+    console.log('toggleDropdown appelé, isOpen après:', this.isOpen);
   }
 
   closeDropdown() {

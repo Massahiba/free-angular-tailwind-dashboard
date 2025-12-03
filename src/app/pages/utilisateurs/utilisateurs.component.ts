@@ -110,13 +110,26 @@ export class UtilisateursComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (data) => {
-          this.utilisateurs = data;
+          console.log('Données reçues de l\'API:', data);
+          console.log('Type des données:', typeof data);
+          console.log('Est un tableau?', Array.isArray(data));
+          
+          // Vérifier que data est bien un tableau
+          if (Array.isArray(data)) {
+            this.utilisateurs = data;
+          } else {
+            console.error('Les données reçues ne sont pas un tableau:', data);
+            this.utilisateurs = [];
+            this.errorMessage = 'Format de données invalide reçu de l\'API.';
+          }
+          
           this.isLoading = false;
-          console.log('Utilisateurs chargés:', data);
+          console.log('Utilisateurs chargés:', this.utilisateurs.length, 'utilisateurs');
         },
         error: (error) => {
           console.error('Erreur lors du chargement:', error);
           this.errorMessage = 'Impossible de charger les utilisateurs. Vérifiez que l\'API Django est en cours d\'exécution.';
+          this.utilisateurs = []; // S'assurer que c'est un tableau vide
           this.isLoading = false;
         }
       });

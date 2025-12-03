@@ -1,6 +1,20 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
+
+// ============================================================
+//  INTERFACE POUR LA PAGINATION DJANGO REST FRAMEWORK
+// ============================================================
+/**
+ * Interface pour la réponse paginée de Django REST Framework
+ */
+export interface PaginatedResponse<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
 
 // ============================================================
 //  INTERFACE UTILISATEUR (aligné avec le schéma Django)
@@ -76,7 +90,9 @@ export class UtilisateurService {
    * @returns Observable<Utilisateur[]> Liste de tous les utilisateurs
    */
   getUtilisateurs(): Observable<Utilisateur[]> {
-    return this.http.get<Utilisateur[]>(this.apiUrl);
+    return this.http.get<PaginatedResponse<Utilisateur>>(this.apiUrl).pipe(
+      map(response => response.results)
+    );
   }
 
   /**
@@ -89,7 +105,7 @@ export class UtilisateurService {
   }
 
   /**
-   * ➕ CRÉER UN NOUVEL UTILISATEUR
+   *  CRÉER UN NOUVEL UTILISATEUR
    * @param utilisateur Données de l'utilisateur à créer
    * @returns Observable<Utilisateur> Utilisateur créé avec ID généré
    */
