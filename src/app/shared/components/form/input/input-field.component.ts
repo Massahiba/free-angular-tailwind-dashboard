@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, Input, forwardRef } from '@angular/core';
+import { Component, Input, Output, EventEmitter, forwardRef } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 
 @Component({
@@ -57,7 +57,19 @@ export class InputFieldComponent implements ControlValueAccessor {
   @Input() hint?: string;
   @Input() className: string = '';
 
-  value: string | number = '';
+  @Output() valueChange = new EventEmitter<string | number>();
+
+  @Input() 
+  set value(val: string | number) {
+    if (this._value !== val) {
+      this._value = val;
+    }
+  }
+  get value(): string | number {
+    return this._value;
+  }
+
+  private _value: string | number = '';
   
   onChange: any = () => {};
   onTouched: any = () => {};
@@ -80,13 +92,14 @@ export class InputFieldComponent implements ControlValueAccessor {
   onInput(event: Event) {
     const input = event.target as HTMLInputElement;
     const newValue = this.type === 'number' ? +input.value : input.value;
-    this.value = newValue;
+    this._value = newValue;
     this.onChange(newValue);
+    this.valueChange.emit(newValue);
   }
 
   // ControlValueAccessor methods
   writeValue(value: any): void {
-    this.value = value || '';
+    this._value = value || '';
   }
 
   registerOnChange(fn: any): void {
