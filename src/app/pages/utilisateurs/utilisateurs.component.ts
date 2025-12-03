@@ -179,13 +179,13 @@ export class UtilisateursComponent implements OnInit, OnDestroy {
     this.isEditMode = true;
     this.selectedUtilisateur = utilisateur;
     this.formData = {
-      username: utilisateur.username,
-      first_name: utilisateur.first_name,
-      last_name: utilisateur.last_name,
-      email: utilisateur.email,
-      telephone: utilisateur.telephone,
-      is_active: utilisateur.is_active,
-      is_staff: utilisateur.is_staff
+      username: utilisateur.username || '',
+      first_name: utilisateur.first_name || '',
+      last_name: utilisateur.last_name || '',
+      email: utilisateur.email || '',
+      telephone: utilisateur.telephone || '',
+      is_active: utilisateur.is_active ?? true,
+      is_staff: utilisateur.is_staff ?? false
     };
     this.errors = {};
     this.showModal = true;
