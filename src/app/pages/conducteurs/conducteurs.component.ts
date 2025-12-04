@@ -5,6 +5,8 @@ import { ConducteurService } from '../../shared/services/conducteur.service';
 import { PageBreadcrumbComponent } from '../../shared/components/common/page-breadcrumb/page-breadcrumb.component';
 import { ComponentCardComponent } from '../../shared/components/common/component-card/component-card.component';
 import { BadgeComponent } from '../../shared/components/ui/badge/badge.component';
+import { ModalComponent } from '../../shared/components/ui/modal/modal.component';
+import { FormFieldComponent } from '../../shared/components/ui/form-field/form-field.component';
 
 interface Conducteur {
   id?: number;
@@ -22,7 +24,7 @@ interface Conducteur {
 @Component({
   selector: 'app-conducteurs',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageBreadcrumbComponent, ComponentCardComponent, BadgeComponent],
+  imports: [CommonModule, FormsModule, PageBreadcrumbComponent, ComponentCardComponent, BadgeComponent, ModalComponent, FormFieldComponent],
   templateUrl: './conducteurs.component.html',
   styles: ``
 })

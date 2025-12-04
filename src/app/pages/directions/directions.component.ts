@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { DirectionService } from '../../shared/services/direction.service';
 import { PageBreadcrumbComponent } from '../../shared/components/common/page-breadcrumb/page-breadcrumb.component';
 import { ComponentCardComponent } from '../../shared/components/common/component-card/component-card.component';
+import { ModalComponent } from '../../shared/components/ui/modal/modal.component';
+import { FormFieldComponent } from '../../shared/components/ui/form-field/form-field.component';
 
 interface Direction {
   id?: number;
@@ -13,7 +15,7 @@ interface Direction {
 @Component({
   selector: 'app-directions',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageBreadcrumbComponent, ComponentCardComponent],
+  imports: [CommonModule, FormsModule, PageBreadcrumbComponent, ComponentCardComponent, ModalComponent, FormFieldComponent],
   templateUrl: './directions.component.html',
   styles: ``
 })

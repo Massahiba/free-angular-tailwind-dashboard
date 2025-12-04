@@ -70,125 +70,77 @@
 </div>
 
 <!-- Create/Edit Modal -->
-@if (showModal) {
-  <!-- Overlay avec flou -->
-  <div class="fixed inset-0 bg-black/50 z-[9998]" style="backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);"></div>
-  
-  <!-- Conteneur du modal -->
-  <div class="fixed inset-0 flex items-center justify-center z-[9999] p-4 pt-20 pointer-events-none">
-    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full pointer-events-auto max-h-[85vh] overflow-y-auto">
-      <h3 class="text-lg font-semibold mb-4 dark:text-white">
-        {{ isEditMode ? 'Modifier Vidange' : 'Ajouter Vidange' }}
-      </h3>
+<app-modal
+  [isOpen]="showModal"
+  [title]="isEditMode ? 'Modifier Vidange' : 'Ajouter Vidange'"
+  [actionLabel]="isEditMode ? 'Mettre à jour' : 'Créer'"
+  [isLoading]="isLoading"
+  [size]="'md'"
+  (close)="closeModal()"
+  (action)="saveData()"
+>
+  <div class="space-y-4">
+    <app-form-field
+      label="Véhicule ID"
+      type="number"
+      [(ngModel)]="formData.vehicule_id"
+      [min]="1"
+    ></app-form-field>
 
-      <div class="space-y-4">
-        <div>
-          <label class="block text-sm font-medium mb-2 dark:text-gray-300">Véhicule ID</label>
-          <input
-            type="number"
-            [(ngModel)]="formData.vehicule_id"
-            min="1"
-            class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
+    <app-form-field
+      label="Conducteur ID"
+      type="number"
+      [(ngModel)]="formData.conducteur_id"
+      [min]="1"
+    ></app-form-field>
 
-        <div>
-          <label class="block text-sm font-medium mb-2 dark:text-gray-300">Conducteur ID</label>
-          <input
-            type="number"
-            [(ngModel)]="formData.conducteur_id"
-            min="1"
-            class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
+    <app-form-field
+      label="Date Vidange"
+      [required]="true"
+      type="date"
+      [(ngModel)]="formData.date_vidange"
+      [error]="errors['date_vidange']"
+    ></app-form-field>
 
-        <div>
-          <label class="block text-sm font-medium mb-2 dark:text-gray-300">Date Vidange *</label>
-          <input
-            type="date"
-            [(ngModel)]="formData.date_vidange"
-            class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          <span class="text-red-500 text-xs" *ngIf="errors['date_vidange']">{{ errors['date_vidange'] }}</span>
-        </div>
+    <app-form-field
+      label="Kilométrage Vidange"
+      type="number"
+      [(ngModel)]="formData.kilometrage_vidange"
+      [error]="errors['kilometrage_vidange']"
+      [min]="0"
+    ></app-form-field>
 
-        <div>
-          <label class="block text-sm font-medium mb-2 dark:text-gray-300">Kilométrage Vidange</label>
-          <input
-            type="number"
-            [(ngModel)]="formData.kilometrage_vidange"
-            min="0"
-            class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          <span class="text-red-500 text-xs" *ngIf="errors['kilometrage_vidange']">{{ errors['kilometrage_vidange'] }}</span>
-        </div>
+    <app-form-field
+      label="Kilométrage à Effectuer"
+      type="number"
+      [(ngModel)]="formData.kilometrage_a_effectuer"
+      [min]="0"
+    ></app-form-field>
 
-        <div>
-          <label class="block text-sm font-medium mb-2 dark:text-gray-300">Kilométrage à Effectuer</label>
-          <input
-            type="number"
-            [(ngModel)]="formData.kilometrage_a_effectuer"
-            min="0"
-            class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
-
-        <div>
-          <label class="block text-sm font-medium mb-2 dark:text-gray-300">Type Huile *</label>
-          <input
-            type="text"
-            [(ngModel)]="formData.type_huile"
-            placeholder="ex: Castrol 10W-40"
-            class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          <span class="text-red-500 text-xs" *ngIf="errors['type_huile']">{{ errors['type_huile'] }}</span>
-        </div>
-      </div>
-
-      <div class="flex gap-3 mt-6">
-        <button
-          (click)="saveData()"
-          class="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600"
-        >
-          {{ isEditMode ? 'Mettre à jour' : 'Créer' }}
-        </button>
-        <button
-          (click)="closeModal()"
-          class="flex-1 px-4 py-2 bg-gray-300 text-gray-800 rounded-lg hover:bg-gray-400 dark:bg-gray-700 dark:text-white dark:hover:bg-gray-600"
-        >
-          Annuler
-        </button>
-      </div>
-    </div>
+    <app-form-field
+      label="Type Huile"
+      [required]="true"
+      type="text"
+      [(ngModel)]="formData.type_huile"
+      [error]="errors['type_huile']"
+      placeholder="ex: Castrol 10W-40"
+    ></app-form-field>
   </div>
-}
+</app-modal>
 
 <!-- Delete Modal -->
-@if (showDeleteModal) {
-  <!-- Overlay avec flou -->
-  <div class="fixed inset-0 bg-black/50 z-[9998]" style="backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);"></div>
-  
-  <!-- Conteneur du modal -->
-  <div class="fixed inset-0 flex items-center justify-center z-[9999] p-4 pointer-events-none">
-    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-sm w-full pointer-events-auto max-h-[85vh] overflow-y-auto">
-      <h3 class="text-lg font-semibold mb-4 dark:text-white">Confirmer la suppression</h3>
-      <p class="text-gray-600 dark:text-gray-400 mb-6">
-        Êtes-vous sûr de vouloir supprimer cette vidange <strong>({{ selectedVidange?.type_huile }})</strong>?
-      </p>
-      <div class="flex gap-3">
-        <button
-          (click)="deleteData()"
-          class="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-600"
-        >
-          Supprimer
-        </button>
-        <button
-          (click)="closeDeleteModal()"
-          class="flex-1 px-4 py-2 bg-gray-300 text-gray-800 rounded-lg hover:bg-gray-400 dark:bg-gray-700 dark:text-white dark:hover:bg-gray-600"
-        >
-          Annuler
-        </button>
-      </div>
-    </div>
-  </div>
-}
+<app-modal
+  [isOpen]="showDeleteModal"
+  title="Confirmer la suppression"
+  actionLabel="Supprimer"
+  [isDeleteModal]="true"
+  [isLoading]="isLoading"
+  [size]="'sm'"
+  (close)="closeDeleteModal()"
+  (action)="deleteData()"
+>
+  <p class="text-gray-600 dark:text-gray-400 mb-4">
+    Êtes-vous sûr de vouloir supprimer cette vidange <strong>({{ selectedVidange?.type_huile }})</strong> ?
+  </p>
+  <p class="text-sm text-gray-500">Cette action ne peut pas être annulée.</p>
+</app-modal>

@@ -74,116 +74,73 @@
 </div>
 
 <!-- Create/Edit Modal -->
-@if (showModal) {
-  <!-- Overlay avec flou -->
-  <div class="fixed inset-0 bg-black/50 z-[9998]" style="backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);"></div>
-  
-  <!-- Conteneur du modal -->
-  <div class="fixed inset-0 flex items-center justify-center z-[9999] p-4 pt-20 pointer-events-none">
-    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-md w-full pointer-events-auto max-h-[85vh] overflow-y-auto">
-      <h3 class="text-lg font-semibold mb-4 dark:text-white">
-        {{ isEditMode ? 'Modifier Visite Technique' : 'Ajouter Visite Technique' }}
-      </h3>
+<app-modal
+  [isOpen]="showModal"
+  [title]="isEditMode ? 'Modifier Visite Technique' : 'Ajouter Visite Technique'"
+  [actionLabel]="isEditMode ? 'Mettre à jour' : 'Créer'"
+  [isLoading]="isLoading"
+  [size]="'md'"
+  (close)="closeModal()"
+  (action)="saveData()"
+>
+  <div class="space-y-4">
+    <app-form-field
+      label="Véhicule ID"
+      type="number"
+      [(ngModel)]="formData.vehicule_id"
+      [min]="1"
+    ></app-form-field>
 
-      <div class="space-y-4">
-        <div>
-          <label class="block text-sm font-medium mb-2 dark:text-gray-300">Véhicule ID</label>
-          <input
-            type="number"
-            [(ngModel)]="formData.vehicule_id"
-            min="1"
-            class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
+    <app-form-field
+      label="Conducteur ID"
+      type="number"
+      [(ngModel)]="formData.conducteur_id"
+      [min]="1"
+    ></app-form-field>
 
-        <div>
-          <label class="block text-sm font-medium mb-2 dark:text-gray-300">Conducteur ID</label>
-          <input
-            type="number"
-            [(ngModel)]="formData.conducteur_id"
-            min="1"
-            class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-        </div>
+    <app-form-field
+      label="Date Visite"
+      [required]="true"
+      type="date"
+      [(ngModel)]="formData.date_visite"
+      [error]="errors['date_visite']"
+    ></app-form-field>
 
-        <div>
-          <label class="block text-sm font-medium mb-2 dark:text-gray-300">Date Visite *</label>
-          <input
-            type="date"
-            [(ngModel)]="formData.date_visite"
-            class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-          />
-          <span class="text-red-500 text-xs" *ngIf="errors['date_visite']">{{ errors['date_visite'] }}</span>
-        </div>
+    <app-form-field
+      label="Observation"
+      [required]="true"
+      type="textarea"
+      [(ngModel)]="formData.observation"
+      [error]="errors['observation']"
+      [rows]="3"
+      placeholder="Notes sur la visite technique"
+    ></app-form-field>
 
-        <div>
-          <label class="block text-sm font-medium mb-2 dark:text-gray-300">Observation *</label>
-          <textarea
-            [(ngModel)]="formData.observation"
-            placeholder="Notes sur la visite technique"
-            class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-            rows="3"
-          ></textarea>
-          <span class="text-red-500 text-xs" *ngIf="errors['observation']">{{ errors['observation'] }}</span>
-        </div>
-
-        <div>
-          <label class="block text-sm font-medium mb-2 dark:text-gray-300">Statut</label>
-          <select
-            [(ngModel)]="formData.statut"
-            class="w-full px-3 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="conforme">Conforme</option>
-            <option value="non_conforme">Non Conforme</option>
-            <option value="a_revoir">À Revoir</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="flex gap-3 mt-6">
-        <button
-          (click)="saveData()"
-          class="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600"
-        >
-          {{ isEditMode ? 'Mettre à jour' : 'Créer' }}
-        </button>
-        <button
-          (click)="closeModal()"
-          class="flex-1 px-4 py-2 bg-gray-300 text-gray-800 rounded-lg hover:bg-gray-400 dark:bg-gray-700 dark:text-white dark:hover:bg-gray-600"
-        >
-          Annuler
-        </button>
-      </div>
-    </div>
+    <app-form-field
+      label="Statut"
+      type="select"
+      [(ngModel)]="formData.statut"
+    >
+      <option value="conforme">Conforme</option>
+      <option value="non_conforme">Non Conforme</option>
+      <option value="a_revoir">À Revoir</option>
+    </app-form-field>
   </div>
-}
+</app-modal>
 
 <!-- Delete Modal -->
-@if (showDeleteModal) {
-  <!-- Overlay avec flou -->
-  <div class="fixed inset-0 bg-black/50 z-[9998]" style="backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);"></div>
-  
-  <!-- Conteneur du modal -->
-  <div class="fixed inset-0 flex items-center justify-center z-[9999] p-4 pointer-events-none">
-    <div class="bg-white dark:bg-gray-800 rounded-lg p-6 max-w-sm w-full pointer-events-auto max-h-[85vh] overflow-y-auto">
-      <h3 class="text-lg font-semibold mb-4 dark:text-white">Confirmer la suppression</h3>
-      <p class="text-gray-600 dark:text-gray-400 mb-6">
-        Êtes-vous sûr de vouloir supprimer cette visite technique du <strong>{{ selectedVisite?.date_visite }}</strong>?
-      </p>
-      <div class="flex gap-3">
-        <button
-          (click)="deleteData()"
-          class="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 dark:bg-red-700 dark:hover:bg-red-600"
-        >
-          Supprimer
-        </button>
-        <button
-          (click)="closeDeleteModal()"
-          class="flex-1 px-4 py-2 bg-gray-300 text-gray-800 rounded-lg hover:bg-gray-400 dark:bg-gray-700 dark:text-white dark:hover:bg-gray-600"
-        >
-          Annuler
-        </button>
-      </div>
-    </div>
-  </div>
-}
+<app-modal
+  [isOpen]="showDeleteModal"
+  title="Confirmer la suppression"
+  actionLabel="Supprimer"
+  [isDeleteModal]="true"
+  [isLoading]="isLoading"
+  [size]="'sm'"
+  (close)="closeDeleteModal()"
+  (action)="deleteData()"
+>
+  <p class="text-gray-600 dark:text-gray-400 mb-4">
+    Êtes-vous sûr de vouloir supprimer cette visite technique du <strong>{{ selectedVisite?.date_visite }}</strong> ?
+  </p>
+  <p class="text-sm text-gray-500">Cette action ne peut pas être annulée.</p>
+</app-modal>

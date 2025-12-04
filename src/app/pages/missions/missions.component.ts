@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { MissionService } from '../../shared/services/mission.service';
 import { PageBreadcrumbComponent } from '../../shared/components/common/page-breadcrumb/page-breadcrumb.component';
 import { ComponentCardComponent } from '../../shared/components/common/component-card/component-card.component';
+import { ModalComponent } from '../../shared/components/ui/modal/modal.component';
+import { FormFieldComponent } from '../../shared/components/ui/form-field/form-field.component';
 
 interface Mission {
   id?: number;
@@ -19,7 +21,7 @@ interface Mission {
 @Component({
   selector: 'app-missions',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageBreadcrumbComponent, ComponentCardComponent],
+  imports: [CommonModule, FormsModule, PageBreadcrumbComponent, ComponentCardComponent, ModalComponent, FormFieldComponent],
   templateUrl: './missions.component.html',
   styles: ``
 })
