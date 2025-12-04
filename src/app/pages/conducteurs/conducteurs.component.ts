@@ -1,25 +1,12 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ConducteurService } from '../../shared/services/conducteur.service';
+import { ConducteurService, Conducteur } from '../../shared/services/conducteur.service';
 import { PageBreadcrumbComponent } from '../../shared/components/common/page-breadcrumb/page-breadcrumb.component';
 import { ComponentCardComponent } from '../../shared/components/common/component-card/component-card.component';
 import { BadgeComponent } from '../../shared/components/ui/badge/badge.component';
 import { ModalComponent } from '../../shared/components/ui/modal/modal.component';
 import { FormFieldComponent } from '../../shared/components/ui/form-field/form-field.component';
-
-interface Conducteur {
-  id?: number;
-  nom: string;
-  prenom: string;
-  telephone?: string;
-  email?: string;
-  nationalite: string;
-  date_embauche?: string;
-  statut: 'actif' | 'inactif';
-  disponible: boolean;
-  notes?: string;
-}
 
 @Component({
   selector: 'app-conducteurs',
@@ -33,6 +20,7 @@ export class ConducteursComponent implements OnInit {
   conducteurs: Conducteur[] = [];
   searchTerm: string = '';
   isLoading: boolean = false;
+  filterDisponibilite: 'tous' | 'disponibles' | 'indisponibles' = 'tous';
 
   showModal: boolean = false;
   showDeleteModal: boolean = false;
@@ -59,8 +47,35 @@ export class ConducteursComponent implements OnInit {
 
   loadData() {
     this.isLoading = true;
-    this.conducteurs = this.conducteurService.getAll();
-    this.isLoading = false;
+    
+    // Charger selon le filtre sélectionné
+    let observable;
+    switch(this.filterDisponibilite) {
+      case 'disponibles':
+        observable = this.conducteurService.getDisponibles();
+        break;
+      case 'indisponibles':
+        observable = this.conducteurService.getIndisponibles();
+        break;
+      default:
+        observable = this.conducteurService.getAll();
+    }
+
+    observable.subscribe({
+      next: (data) => {
+        this.conducteurs = data;
+        this.isLoading = false;
+      },
+      error: (error) => {
+        console.error('Erreur lors du chargement des conducteurs:', error);
+        alert('Erreur lors du chargement des conducteurs.');
+        this.isLoading = false;
+      }
+    });
+  }
+
+  onFilterChange() {
+    this.loadData();
   }
 
   get filtered() {
@@ -96,17 +111,32 @@ export class ConducteursComponent implements OnInit {
     if (!this.validateForm()) return;
 
     if (this.isEditMode && this.selectedConducteur?.id) {
-      this.conducteurService.update(this.selectedConducteur.id, this.formData);
-      this.conducteurs = this.conducteurs.map(c =>
-        c.id === this.selectedConducteur?.id ? { ...this.formData, id: c.id } : c
-      );
-      alert('Conducteur modifié avec succès!');
+      this.conducteurService.update(this.selectedConducteur.id, this.formData).subscribe({
+        next: (data) => {
+          this.conducteurs = this.conducteurs.map(c =>
+            c.id === this.selectedConducteur?.id ? data : c
+          );
+          alert('Conducteur modifié avec succès!');
+          this.closeModal();
+        },
+        error: (error) => {
+          console.error('Erreur lors de la modification:', error);
+          alert('Erreur lors de la modification du conducteur.');
+        }
+      });
     } else {
-      this.conducteurService.create(this.formData);
-      this.conducteurs.push({ ...this.formData, id: Math.max(...this.conducteurs.map(c => c.id || 0), 0) + 1 });
-      alert('Conducteur créé avec succès!');
+      this.conducteurService.create(this.formData).subscribe({
+        next: (data) => {
+          this.conducteurs.push(data);
+          alert('Conducteur créé avec succès!');
+          this.closeModal();
+        },
+        error: (error) => {
+          console.error('Erreur lors de la création:', error);
+          alert('Erreur lors de la création du conducteur.');
+        }
+      });
     }
-    this.closeModal();
   }
 
   openDeleteModal(conducteur: Conducteur) {
@@ -116,10 +146,17 @@ export class ConducteursComponent implements OnInit {
 
   deleteData() {
     if (this.selectedConducteur?.id) {
-      this.conducteurService.delete(this.selectedConducteur.id);
-      this.conducteurs = this.conducteurs.filter(c => c.id !== this.selectedConducteur?.id);
-      alert('Conducteur supprimé avec succès!');
-      this.closeDeleteModal();
+      this.conducteurService.delete(this.selectedConducteur.id).subscribe({
+        next: () => {
+          this.conducteurs = this.conducteurs.filter(c => c.id !== this.selectedConducteur?.id);
+          alert('Conducteur supprimé avec succès!');
+          this.closeDeleteModal();
+        },
+        error: (error) => {
+          console.error('Erreur lors de la suppression:', error);
+          alert('Erreur lors de la suppression du conducteur.');
+        }
+      });
     }
   }
 

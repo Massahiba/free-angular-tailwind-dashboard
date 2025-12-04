@@ -1,6 +1,34 @@
 import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 
-interface Conducteur {
+// ============================================================
+//  INTERFACE POUR LA PAGINATION DJANGO REST FRAMEWORK
+// ============================================================
+export interface PaginatedResponse<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
+// ============================================================
+//  INTERFACE CONDUCTEUR (aligné avec le schéma Django)
+// ============================================================
+/**
+ * Interface représentant un Conducteur selon le schéma Django
+ * 
+ * Endpoints disponibles:
+ * - GET /api/conducteurs/ - Lister tous les conducteurs
+ * - POST /api/conducteurs/ - Créer un nouveau conducteur
+ * - GET /api/conducteurs/{id}/ - Détails d'un conducteur
+ * - PUT /api/conducteurs/{id}/ - Modifier un conducteur
+ * - GET /api/conducteurs/disponibles/ - Conducteurs disponibles
+ * - GET /api/conducteurs/indisponibles/ - Conducteurs indisponibles
+ * - GET /api/conducteurs/statistiques/ - Statistiques
+ */
+export interface Conducteur {
   id?: number;
   nom: string;
   prenom: string;
@@ -11,6 +39,16 @@ interface Conducteur {
   statut: 'actif' | 'inactif';
   disponible: boolean;
   notes?: string;
+  date_creation?: string;
+  date_modification?: string;
+}
+
+export interface ConducteurStatistiques {
+  total: number;
+  disponibles: number;
+  indisponibles: number;
+  actifs: number;
+  inactifs: number;
 }
 
 @Injectable({
@@ -18,63 +56,94 @@ interface Conducteur {
 })
 export class ConducteurService {
 
-  private conducteurs: Conducteur[] = [
-    {
-      id: 1,
-      nom: 'Diallo',
-      prenom: 'Ahmed',
-      telephone: '+226 70 12 34 56',
-      email: 'ahmed.diallo@example.com',
-      nationalite: 'Burkinabé',
-      date_embauche: '2022-01-15',
-      statut: 'actif',
-      disponible: true,
-      notes: 'Conducteur expérimenté'
-    },
-    {
-      id: 2,
-      nom: 'Traore',
-      prenom: 'Marie',
-      telephone: '+226 70 98 76 54',
-      email: 'marie.traore@example.com',
-      nationalite: 'Burkinabé',
-      date_embauche: '2023-03-20',
-      statut: 'actif',
-      disponible: false,
-      notes: 'En mission'
-    }
-  ];
+  // URL de base de l'API Django
+  private apiUrl = 'http://localhost:8000/api/conducteurs';
 
-  getAll(): Conducteur[] {
-    return this.conducteurs;
+  constructor(private http: HttpClient) {}
+
+  // ============================================================
+  //  OPÉRATIONS CRUD - CONNECTÉES À L'API DJANGO
+  // ============================================================
+
+  /**
+   * RÉCUPÉRER TOUS LES CONDUCTEURS
+   * @returns Observable<Conducteur[]> Liste de tous les conducteurs
+   */
+  getAll(): Observable<Conducteur[]> {
+    return this.http.get<PaginatedResponse<Conducteur>>(this.apiUrl).pipe(
+      map(response => response.results)
+    );
   }
 
-  getById(id: number): Conducteur | undefined {
-    return this.conducteurs.find(c => c.id === id);
+  /**
+   * RÉCUPÉRER UN CONDUCTEUR PAR ID
+   * @param id ID du conducteur
+   * @returns Observable<Conducteur> Les détails du conducteur
+   */
+  getById(id: number): Observable<Conducteur> {
+    return this.http.get<Conducteur>(`${this.apiUrl}/${id}/`);
   }
 
-  create(conducteur: Conducteur): Conducteur {
-    const newId = Math.max(...this.conducteurs.map(c => c.id || 0), 0) + 1;
-    const newConducteur: Conducteur = { ...conducteur, id: newId };
-    this.conducteurs.push(newConducteur);
-    return newConducteur;
+  /**
+   * CRÉER UN NOUVEAU CONDUCTEUR
+   * @param conducteur Données du conducteur à créer
+   * @returns Observable<Conducteur> Conducteur créé avec ID généré
+   */
+  create(conducteur: Conducteur): Observable<Conducteur> {
+    return this.http.post<Conducteur>(this.apiUrl, conducteur);
   }
 
-  update(id: number, conducteur: Conducteur): Conducteur | undefined {
-    const index = this.conducteurs.findIndex(c => c.id === id);
-    if (index !== -1) {
-      this.conducteurs[index] = { ...conducteur, id };
-      return this.conducteurs[index];
-    }
-    return undefined;
+  /**
+   * MODIFIER UN CONDUCTEUR EXISTANT
+   * @param id ID du conducteur à modifier
+   * @param conducteur Données mises à jour
+   * @returns Observable<Conducteur> Conducteur modifié
+   */
+  update(id: number, conducteur: Conducteur): Observable<Conducteur> {
+    return this.http.put<Conducteur>(`${this.apiUrl}/${id}/`, conducteur);
   }
 
-  delete(id: number): boolean {
-    const index = this.conducteurs.findIndex(c => c.id === id);
-    if (index !== -1) {
-      this.conducteurs.splice(index, 1);
-      return true;
-    }
-    return false;
+  /**
+   * SUPPRIMER UN CONDUCTEUR
+   * @param id ID du conducteur à supprimer
+   * @returns Observable<void>
+   */
+  delete(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${id}/`);
+  }
+
+  // ============================================================
+  //  ENDPOINTS SPÉCIALISÉS
+  // ============================================================
+
+  /**
+   * RÉCUPÉRER LES CONDUCTEURS DISPONIBLES
+   * Endpoint: /api/conducteurs/disponibles/
+   * @returns Observable<Conducteur[]> Liste des conducteurs disponibles (statut='actif' AND disponible=true)
+   */
+  getDisponibles(): Observable<Conducteur[]> {
+    return this.http.get<PaginatedResponse<Conducteur>>(`${this.apiUrl}/disponibles/`).pipe(
+      map(response => response.results)
+    );
+  }
+
+  /**
+   * RÉCUPÉRER LES CONDUCTEURS INDISPONIBLES
+   * Endpoint: /api/conducteurs/indisponibles/
+   * @returns Observable<Conducteur[]> Liste des conducteurs indisponibles
+   */
+  getIndisponibles(): Observable<Conducteur[]> {
+    return this.http.get<PaginatedResponse<Conducteur>>(`${this.apiUrl}/indisponibles/`).pipe(
+      map(response => response.results)
+    );
+  }
+
+  /**
+   * RÉCUPÉRER LES STATISTIQUES DES CONDUCTEURS
+   * Endpoint: /api/conducteurs/statistiques/
+   * @returns Observable<ConducteurStatistiques> Statistiques des conducteurs
+   */
+  getStatistiques(): Observable<ConducteurStatistiques> {
+    return this.http.get<ConducteurStatistiques>(`${this.apiUrl}/statistiques/`);
   }
 }

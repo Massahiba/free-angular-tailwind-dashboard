@@ -2,25 +2,56 @@
   <app-page-breadcrumb pageTitle="Conducteurs" />
 
   <app-component-card title="Gestion des Conducteurs" desc="Créer, modifier et gérer les conducteurs du parc automobile.">
-    <!-- Search and Add Button -->
-    <div class="flex flex-col sm:flex-row gap-4 mb-6">
+    <!-- Search, Filter and Add Button -->
+    <div class="flex flex-col lg:flex-row gap-4 mb-6">
+      <!-- Search bar -->
       <input
         type="text"
         placeholder="Rechercher par nom, prénom ou email..."
         [(ngModel)]="searchTerm"
         class="flex-1 px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
       />
+      
+      <!-- Filter dropdown -->
+      <select
+        [(ngModel)]="filterDisponibilite"
+        (ngModelChange)="onFilterChange()"
+        class="px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+      >
+        <option value="tous">Tous les conducteurs</option>
+        <option value="disponibles">Disponibles uniquement</option>
+        <option value="indisponibles">Indisponibles uniquement</option>
+      </select>
+
+      <!-- Add button -->
       <button
         (click)="openCreateModal()"
-        class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 transition"
+        class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 transition whitespace-nowrap"
       >
         + Ajouter
       </button>
     </div>
 
+    <!-- Loading state -->
+    <div *ngIf="isLoading" class="flex justify-center items-center py-8">
+      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+    </div>
+
+    <!-- Loading state -->
+    <div *ngIf="isLoading" class="flex justify-center items-center py-8">
+      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+    </div>
+
     <!-- Table -->
-    <div class="overflow-x-auto">
-      <table class="w-full text-sm text-gray-700 dark:text-gray-300">
+    <div *ngIf="!isLoading" class="overflow-x-auto">
+      <!-- Empty state -->
+      <div *ngIf="filtered.length === 0" class="text-center py-8 text-gray-500 dark:text-gray-400">
+        <p class="text-lg">Aucun conducteur trouvé.</p>
+        <p class="text-sm mt-2">{{ filterDisponibilite !== 'tous' ? 'Essayez de changer le filtre.' : 'Commencez par ajouter un conducteur.' }}</p>
+      </div>
+
+      <!-- Table content -->
+      <table *ngIf="filtered.length > 0" class="w-full text-sm text-gray-700 dark:text-gray-300">
         <thead class="bg-gray-100 dark:bg-gray-700 border-b">
           <tr>
             <th class="px-4 py-3 text-left">Nom</th>
@@ -72,11 +103,6 @@
           </tr>
         </tbody>
       </table>
-    </div>
-
-    <!-- Empty State -->
-    <div *ngIf="filtered.length === 0" class="text-center py-8 text-gray-500 dark:text-gray-400">
-      Aucun conducteur trouvé
     </div>
   </app-component-card>
 </div>
