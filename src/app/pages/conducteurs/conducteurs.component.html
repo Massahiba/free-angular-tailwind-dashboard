@@ -65,10 +65,10 @@
         </thead>
         <tbody>
           <tr *ngFor="let conducteur of filtered" class="border-b hover:bg-gray-50 dark:hover:bg-gray-700">
-            <td class="px-4 py-3">{{ conducteur.nom }}</td>
-            <td class="px-4 py-3">{{ conducteur.prenom }}</td>
-            <td class="px-4 py-3">{{ conducteur.email || '-' }}</td>
-            <td class="px-4 py-3">{{ conducteur.telephone || '-' }}</td>
+            <td class="px-4 py-3">{{ conducteur.nom && conducteur.nom.trim() !== '' && conducteur.nom !== 'string' ? conducteur.nom : '-' }}</td>
+            <td class="px-4 py-3">{{ conducteur.prenom && conducteur.prenom.trim() !== '' && conducteur.prenom !== 'string' ? conducteur.prenom : '-' }}</td>
+            <td class="px-4 py-3">{{ conducteur.email && conducteur.email.trim() !== '' && conducteur.email !== 'string' ? conducteur.email : '-' }}</td>
+            <td class="px-4 py-3">{{ conducteur.telephone && conducteur.telephone.trim() !== '' && conducteur.telephone !== 'string' ? conducteur.telephone : '-' }}</td>
             <td class="px-4 py-3">
               <app-badge [color]="getStatutBadgeColor(conducteur.statut)">
                 {{ conducteur.statut | uppercase }}
