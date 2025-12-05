@@ -118,22 +118,22 @@ export class ConducteurService {
 
   /**
    * RÉCUPÉRER LES CONDUCTEURS DISPONIBLES
-   * Endpoint: /api/conducteurs/disponibles/
-   * @returns Observable<Conducteur[]> Liste des conducteurs disponibles (statut='actif' AND disponible=true)
+   * Endpoint: /api/conducteurs/?disponible=true
+   * @returns Observable<Conducteur[]> Liste des conducteurs disponibles (disponible=true)
    */
   getDisponibles(): Observable<Conducteur[]> {
-    return this.http.get<PaginatedResponse<Conducteur>>(`${this.apiUrl}/disponibles/`).pipe(
+    return this.http.get<PaginatedResponse<Conducteur>>(`${this.apiUrl}/?disponible=true`).pipe(
       map(response => response.results)
     );
   }
 
   /**
    * RÉCUPÉRER LES CONDUCTEURS INDISPONIBLES
-   * Endpoint: /api/conducteurs/indisponibles/
-   * @returns Observable<Conducteur[]> Liste des conducteurs indisponibles
+   * Endpoint: /api/conducteurs/?disponible=false
+   * @returns Observable<Conducteur[]> Liste des conducteurs indisponibles (disponible=false)
    */
   getIndisponibles(): Observable<Conducteur[]> {
-    return this.http.get<PaginatedResponse<Conducteur>>(`${this.apiUrl}/indisponibles/`).pipe(
+    return this.http.get<PaginatedResponse<Conducteur>>(`${this.apiUrl}/?disponible=false`).pipe(
       map(response => response.results)
     );
   }
