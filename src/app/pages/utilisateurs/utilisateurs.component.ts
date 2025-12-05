@@ -124,7 +124,7 @@ export class UtilisateursComponent implements OnInit, OnDestroy {
           } else {
             console.error('Les données reçues ne sont pas un tableau:', data);
             this.utilisateurs = [];
-            this.errorMessage = 'Format de données invalide reçu de l\'API.';
+            this.errorMessage = 'Format de données invalide ';
           }
           
           this.isLoading = false;
@@ -132,7 +132,7 @@ export class UtilisateursComponent implements OnInit, OnDestroy {
         },
         error: (error) => {
           console.error('Erreur lors du chargement:', error);
-          this.errorMessage = 'Impossible de charger les utilisateurs. Vérifiez que l\'API Django est en cours d\'exécution.';
+          this.errorMessage = 'Impossible de charger les utilisateurs.';
           this.utilisateurs = []; // S'assurer que c'est un tableau vide
           this.isLoading = false;
         }
@@ -296,7 +296,7 @@ export class UtilisateursComponent implements OnInit, OnDestroy {
             if (index !== -1) {
               this.utilisateurs[index] = updatedUser;
             }
-            this.successMessage = ' Utilisateur modifié avec succès!';
+            this.successMessage = '✅ Utilisateur modifié avec succès!';
             this.isLoading = false;
             this.closeModal();
             // Masquer le message après 3 secondes
@@ -305,7 +305,7 @@ export class UtilisateursComponent implements OnInit, OnDestroy {
           },
           error: (error) => {
             console.error(' Erreur lors de la modification:', error);
-            this.errorMessage = 'Erreur lors de la modification de l\'utilisateur';
+            this.errorMessage = '❌ Erreur lors de la modification de l\'utilisateur';
             this.isLoading = false;
           }
         });
@@ -317,7 +317,7 @@ export class UtilisateursComponent implements OnInit, OnDestroy {
           next: (newUser) => {
             // Ajouter à la liste locale
             this.utilisateurs.push(newUser);
-            this.successMessage = ' Utilisateur créé avec succès!';
+            this.successMessage = '✅ Utilisateur créé avec succès!';
             this.isLoading = false;
             this.closeModal();
             // Masquer le message après 3 secondes
@@ -326,7 +326,7 @@ export class UtilisateursComponent implements OnInit, OnDestroy {
           },
           error: (error) => {
             console.error(' Erreur lors de la création:', error);
-            this.errorMessage = 'Erreur lors de la création de l\'utilisateur';
+            this.errorMessage = '❌ Erreur lors de la création de l\'utilisateur';
             this.isLoading = false;
           }
         });
@@ -349,7 +349,7 @@ export class UtilisateursComponent implements OnInit, OnDestroy {
           next: () => {
             // Retirer de la liste locale
             this.utilisateurs = this.utilisateurs.filter(u => u.id !== this.selectedUtilisateur?.id);
-            this.successMessage = 'Utilisateur supprimé avec succès!';
+            this.successMessage = '✅ Utilisateur supprimé avec succès!';
             this.isLoading = false;
             this.closeDeleteModal();
             // Masquer le message après 3 secondes
@@ -358,7 +358,7 @@ export class UtilisateursComponent implements OnInit, OnDestroy {
           },
           error: (error) => {
             console.error(' Erreur lors de la suppression:', error);
-            this.errorMessage = 'Erreur lors de la suppression de l\'utilisateur';
+            this.errorMessage = '❌Erreur lors de la suppression de l\'utilisateur';
             this.isLoading = false;
           }
         });

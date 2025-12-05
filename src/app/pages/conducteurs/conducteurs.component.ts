@@ -27,6 +27,12 @@ export class ConducteursComponent implements OnInit {
   isEditMode: boolean = false;
   selectedConducteur: Conducteur | null = null;
 
+  /** Message d'erreur global */
+  errorMessage: string = '';
+
+  /** Message de succès */
+  successMessage: string = '';
+
   formData: Conducteur = {
     nom: '',
     prenom: '',
@@ -47,6 +53,7 @@ export class ConducteursComponent implements OnInit {
 
   loadData() {
     this.isLoading = true;
+    this.errorMessage = '';
     
     // Charger selon le filtre sélectionné
     let observable;
@@ -68,7 +75,7 @@ export class ConducteursComponent implements OnInit {
       },
       error: (error) => {
         console.error('Erreur lors du chargement des conducteurs:', error);
-        alert('Erreur lors du chargement des conducteurs.');
+        this.errorMessage = 'Impossible de charger les conducteurs. Vérifiez que l\'API Django est en cours d\'exécution.';
         this.isLoading = false;
       }
     });
@@ -110,30 +117,59 @@ export class ConducteursComponent implements OnInit {
   saveData() {
     if (!this.validateForm()) return;
 
+    this.isLoading = true;
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    // Nettoyer les données en ne gardant que les champs modifiables
+    const cleanData = {
+      nom: this.formData.nom,
+      prenom: this.formData.prenom,
+      telephone: this.formData.telephone,
+      email: this.formData.email,
+      nationalite: this.formData.nationalite,
+      statut: this.formData.statut,
+      disponible: this.formData.disponible,
+      notes: this.formData.notes
+    } as Conducteur;
+
     if (this.isEditMode && this.selectedConducteur?.id) {
-      this.conducteurService.update(this.selectedConducteur.id, this.formData).subscribe({
+      this.conducteurService.update(this.selectedConducteur.id, cleanData).subscribe({
         next: (data) => {
-          this.conducteurs = this.conducteurs.map(c =>
-            c.id === this.selectedConducteur?.id ? data : c
-          );
-          alert('Conducteur modifié avec succès!');
+          // Mettre à jour la liste locale
+          const index = this.conducteurs.findIndex(c => c.id === data.id);
+          if (index !== -1) {
+            this.conducteurs[index] = data;
+          }
+          this.successMessage = '✅ Conducteur modifié avec succès!';
+          this.isLoading = false;
           this.closeModal();
+          // Masquer le message après 3 secondes
+          setTimeout(() => { this.successMessage = ''; }, 3000);
+          console.log('Conducteur mis à jour:', data);
         },
         error: (error) => {
-          console.error('Erreur lors de la modification:', error);
-          alert('Erreur lors de la modification du conducteur.');
+          console.error('❌ Erreur lors de la modification:', error);
+          this.errorMessage = 'Erreur lors de la modification du conducteur.';
+          this.isLoading = false;
         }
       });
     } else {
-      this.conducteurService.create(this.formData).subscribe({
+      this.conducteurService.create(cleanData).subscribe({
         next: (data) => {
+          // Ajouter à la liste locale
           this.conducteurs.push(data);
-          alert('Conducteur créé avec succès!');
+          this.successMessage = '✅ Conducteur créé avec succès!';
+          this.isLoading = false;
           this.closeModal();
+          // Masquer le message après 3 secondes
+          setTimeout(() => { this.successMessage = ''; }, 3000);
+          console.log('✅ Conducteur créé:', data);
         },
         error: (error) => {
-          console.error('Erreur lors de la création:', error);
-          alert('Erreur lors de la création du conducteur.');
+          console.error('❌ Erreur lors de la création:', error);
+          this.errorMessage = 'Erreur lors de la création du conducteur.';
+          this.isLoading = false;
         }
       });
     }
@@ -146,15 +182,25 @@ export class ConducteursComponent implements OnInit {
 
   deleteData() {
     if (this.selectedConducteur?.id) {
+      this.isLoading = true;
+      this.errorMessage = '';
+      this.successMessage = '';
+
       this.conducteurService.delete(this.selectedConducteur.id).subscribe({
         next: () => {
+          // Retirer de la liste locale
           this.conducteurs = this.conducteurs.filter(c => c.id !== this.selectedConducteur?.id);
-          alert('Conducteur supprimé avec succès!');
+          this.successMessage = '✅ Conducteur supprimé avec succès!';
+          this.isLoading = false;
           this.closeDeleteModal();
+          // Masquer le message après 3 secondes
+          setTimeout(() => { this.successMessage = ''; }, 3000);
+          console.log('🗑️ Conducteur supprimé');
         },
         error: (error) => {
-          console.error('Erreur lors de la suppression:', error);
-          alert('Erreur lors de la suppression du conducteur.');
+          console.error('❌ Erreur lors de la suppression:', error);
+          this.errorMessage = 'Erreur lors de la suppression du conducteur.';
+          this.isLoading = false;
         }
       });
     }
