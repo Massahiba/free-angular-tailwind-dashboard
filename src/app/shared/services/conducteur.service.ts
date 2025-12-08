@@ -90,7 +90,7 @@ export class ConducteurService {
    * @returns Observable<Conducteur> Conducteur créé avec ID généré
    */
   create(conducteur: Conducteur): Observable<Conducteur> {
-    return this.http.post<Conducteur>(this.apiUrl, conducteur);
+    return this.http.post<Conducteur>(`${this.apiUrl}/`, conducteur);
   }
 
   /**
@@ -104,12 +104,14 @@ export class ConducteurService {
   }
 
   /**
-   * SUPPRIMER UN CONDUCTEUR
-   * @param id ID du conducteur à supprimer
-   * @returns Observable<void>
+   * DÉSACTIVER UN CONDUCTEUR (Soft Delete)
+   * Appelle l'endpoint backend pour marquer le conducteur comme inactif
+   * au lieu de le supprimer définitivement
+   * @param id ID du conducteur à désactiver
+   * @returns Observable<Conducteur> Conducteur désactivé
    */
-  delete(id: number): Observable<void> {
-    return this.http.delete<void>(`${this.apiUrl}/${id}/`);
+  delete(id: number): Observable<Conducteur> {
+    return this.http.post<Conducteur>(`${this.apiUrl}/${id}/desactiver/`, {});
   }
 
   // ============================================================

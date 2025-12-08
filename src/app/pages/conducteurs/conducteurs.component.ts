@@ -151,6 +151,7 @@ export class ConducteursComponent implements OnInit {
         error: (error) => {
           console.error('❌ Erreur lors de la modification:', error);
           this.errorMessage = 'Erreur lors de la modification du conducteur.';
+          setTimeout(() => { this.errorMessage = ''; }, 3000);
           this.isLoading = false;
         }
       });
@@ -169,6 +170,8 @@ export class ConducteursComponent implements OnInit {
         error: (error) => {
           console.error('❌ Erreur lors de la création:', error);
           this.errorMessage = 'Erreur lors de la création du conducteur.';
+          this.closeModal();
+          //setTimeout(() => { this.errorMessage = ''; }, 3000);
           this.isLoading = false;
         }
       });
@@ -181,29 +184,56 @@ export class ConducteursComponent implements OnInit {
   }
 
   deleteData() {
-    if (this.selectedConducteur?.id) {
-      this.isLoading = true;
-      this.errorMessage = '';
-      this.successMessage = '';
-
-      this.conducteurService.delete(this.selectedConducteur.id).subscribe({
-        next: () => {
-          // Retirer de la liste locale
-          this.conducteurs = this.conducteurs.filter(c => c.id !== this.selectedConducteur?.id);
-          this.successMessage = '✅ Conducteur supprimé avec succès!';
-          this.isLoading = false;
-          this.closeDeleteModal();
-          // Masquer le message après 3 secondes
-          setTimeout(() => { this.successMessage = ''; }, 3000);
-          console.log('🗑️ Conducteur supprimé');
-        },
-        error: (error) => {
-          console.error('❌ Erreur lors de la suppression:', error);
-          this.errorMessage = 'Erreur lors de la suppression du conducteur.';
-          this.isLoading = false;
-        }
-      });
+    if (!this.selectedConducteur?.id) {
+      console.error('❌ Aucun conducteur sélectionné pour désactivation');
+      return;
     }
+
+    const conducteurId = this.selectedConducteur.id;
+    console.log('Tentative de désactivation du conducteur ID:', conducteurId);
+    
+    this.isLoading = true;
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    this.conducteurService.delete(conducteurId).subscribe({
+      next: (conducteurDesactive) => {
+        console.log('✅ Conducteur désactivé avec succès:', conducteurDesactive);
+        
+        // Mettre à jour le conducteur dans la liste locale avec les nouvelles données
+        const index = this.conducteurs.findIndex(c => c.id === conducteurId);
+        if (index !== -1) {
+          this.conducteurs[index] = conducteurDesactive;
+          console.log('Conducteur mis à jour dans la liste (statut: inactif, disponible: false)');
+        }
+        
+        this.successMessage = '✅ Conducteur désactivé avec succès!';
+        this.isLoading = false;
+        this.closeDeleteModal();
+        
+        // Recharger la liste pour refléter les changements
+        this.loadData();
+        
+        // Masquer le message après 3 secondes
+        console.log(' Timer de 3 secondes démarré pour masquer le message');
+        setTimeout(() => { 
+          this.successMessage = ''; 
+          console.log('✅ Message de succès masqué');
+        }, 3000);
+      },
+      error: (error) => {
+        console.error(' Erreur lors de la désactivation:', error);
+        console.error(' Détails de l\'erreur:', {
+          status: error.status,
+          message: error.message,
+          error: error.error
+        });
+        
+        this.errorMessage = `Erreur lors de la désactivation du conducteur. ${error.status ? `(Code: ${error.status})` : ''}`;
+        this.isLoading = false;
+        this.closeDeleteModal();
+      }
+    });
   }
 
   closeModal() {
