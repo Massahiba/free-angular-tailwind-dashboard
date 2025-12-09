@@ -51,6 +51,33 @@ export class ConducteursComponent implements OnInit {
     this.loadData();
   }
 
+  /**
+   * Formate automatiquement le numéro de téléphone au format XX XX XX XX
+   * @param event Événement de saisie du clavier
+   */
+  formatPhoneNumber(event: any): void {
+    let value = event.target.value.replace(/\s/g, ''); // Retirer les espaces
+    
+    // Ne garder que les chiffres
+    value = value.replace(/\D/g, '');
+    
+    // Limiter à 8 chiffres
+    if (value.length > 8) {
+      value = value.substring(0, 8);
+    }
+    
+    // Ajouter les espaces tous les 2 chiffres
+    let formatted = '';
+    for (let i = 0; i < value.length; i++) {
+      if (i > 0 && i % 2 === 0) {
+        formatted += ' ';
+      }
+      formatted += value[i];
+    }
+    
+    this.formData.telephone = formatted;
+  }
+
   loadData() {
     this.isLoading = true;
     this.errorMessage = '';
@@ -104,13 +131,45 @@ export class ConducteursComponent implements OnInit {
     this.isEditMode = true;
     this.selectedConducteur = conducteur;
     this.formData = { ...conducteur };
+    
+    // Extraire le numéro sans l'indicatif +226 et le formater
+    if (conducteur.telephone && conducteur.telephone.startsWith('+226')) {
+      const phoneOnly = conducteur.telephone.substring(4); // Retirer +226
+      // Reformater avec espaces XX XX XX XX
+      let formatted = '';
+      for (let i = 0; i < phoneOnly.length && i < 8; i++) {
+        if (i > 0 && i % 2 === 0) {
+          formatted += ' ';
+        }
+        formatted += phoneOnly[i];
+      }
+      this.formData.telephone = formatted;
+    }
+    
     this.showModal = true;
   }
 
   validateForm(): boolean {
     this.errors = {};
+    
+    // Validation nom et prénom
     if (!this.formData.nom.trim()) this.errors['nom'] = 'Nom requis';
     if (!this.formData.prenom.trim()) this.errors['prenom'] = 'Prénom requis';
+    
+    // Validation du numéro de téléphone
+    if (this.formData.telephone && this.formData.telephone.trim()) {
+      const phoneDigits = this.formData.telephone.replace(/\s/g, ''); // Retirer les espaces
+      
+      // Vérifier la longueur (doit être 8 chiffres)
+      if (phoneDigits.length !== 8) {
+        this.errors['telephone'] = 'Le numéro doit contenir exactement 8 chiffres';
+      } 
+      // Vérifier que ce sont bien des chiffres
+      else if (!/^\d+$/.test(phoneDigits)) {
+        this.errors['telephone'] = 'Le numéro ne doit contenir que des chiffres';
+      }
+    }
+    
     return Object.keys(this.errors).length === 0;
   }
 
@@ -121,11 +180,16 @@ export class ConducteursComponent implements OnInit {
     this.errorMessage = '';
     this.successMessage = '';
 
+    // Ajouter l'indicatif +226 au numéro de téléphone (sans espaces pour la base de données)
+    const phoneWithCode = this.formData.telephone 
+      ? `+226${this.formData.telephone.replace(/\s/g, '')}` 
+      : '';
+
     // Nettoyer les données en ne gardant que les champs modifiables
     const cleanData = {
       nom: this.formData.nom,
       prenom: this.formData.prenom,
-      telephone: this.formData.telephone,
+      telephone: phoneWithCode,
       email: this.formData.email,
       nationalite: this.formData.nationalite,
       statut: this.formData.statut,

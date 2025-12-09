@@ -153,12 +153,45 @@
       placeholder="email@example.com"
     ></app-form-field>
 
-    <app-form-field
-      label="Téléphone"
-      type="tel"
-      [(ngModel)]="formData.telephone"
-      placeholder="+226 XX XX XX XX"
-    ></app-form-field>
+    <!-- Téléphone avec indicatif Burkina Faso -->
+    <div>
+      <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+        Téléphone
+      </label>
+      <div class="flex items-center gap-2">
+        <!-- Indicatif Burkina Faso (lecture seule) -->
+        <div class="flex items-center px-3 py-2 bg-gray-100 dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg">
+          <!-- Drapeau du Burkina Faso SVG -->
+          <svg class="w-6 h-4 mr-2" viewBox="0 0 900 600" xmlns="http://www.w3.org/2000/svg">
+            <!-- Bande rouge (haut) -->
+            <rect width="900" height="300" fill="#EF2B2D"/>
+            <!-- Bande verte (bas) -->
+            <rect y="300" width="900" height="300" fill="#009E49"/>
+            <!-- Étoile jaune au centre -->
+            <path d="M 450,200 L 475,275 L 555,275 L 490,320 L 515,395 L 450,350 L 385,395 L 410,320 L 345,275 L 425,275 Z" fill="#FCD116"/>
+          </svg>
+          <span class="font-medium text-gray-700 dark:text-gray-300">+226</span>
+        </div>
+        
+        <!-- Champ du numéro de téléphone avec formatage automatique -->
+        <input
+          type="tel"
+          [(ngModel)]="formData.telephone"
+          (input)="formatPhoneNumber($event)"
+          placeholder="XX XX XX XX"
+          maxlength="11"
+          [class.border-red-500]="errors['telephone']"
+          class="flex-1 px-4 py-2 border border-gray-300 rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+        />
+      </div>
+      <!-- Message d'aide et d'erreur -->
+      <p *ngIf="!errors['telephone']" class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+        Format: 70 12 34 56 (8 chiffres)
+      </p>
+      <p *ngIf="errors['telephone']" class="mt-1 text-xs text-red-600 dark:text-red-400">
+        {{ errors['telephone'] }}
+      </p>
+    </div>
 
     <app-form-field
       label="Nationalité"
