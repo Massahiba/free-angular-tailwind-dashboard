@@ -1,9 +1,19 @@
 <div class="space-y-6">
   <app-page-breadcrumb pageTitle="Modèles de Véhicules" />
 
+  <!-- Message de succès -->
+  <div *ngIf="successMessage" class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative dark:bg-green-900 dark:border-green-700 dark:text-green-200" role="alert">
+    <span class="block sm:inline">{{ successMessage }}</span>
+  </div>
+
+  <!-- Message d'erreur -->
+  <div *ngIf="errorMessage" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative dark:bg-red-900 dark:border-red-700 dark:text-red-200" role="alert">
+    <span class="block sm:inline">{{ errorMessage }}</span>
+  </div>
+
   <app-component-card title="Gestion des Modèles" desc="Créer et gérer les modèles de véhicules du parc.">
     <!-- Search and Add Button -->
-    <div class="flex flex-col sm:flex-row gap-4 mb-6">
+    <div class="flex flex-col lg:flex-row gap-4 mb-6">
       <input
         type="text"
         placeholder="Rechercher par désignation, marque ou type..."
@@ -12,15 +22,27 @@
       />
       <button
         (click)="openCreateModal()"
-        class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 transition"
+        class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 transition whitespace-nowrap"
       >
         + Ajouter
       </button>
     </div>
 
+    <!-- Loading state -->
+    <div *ngIf="isLoading" class="flex justify-center items-center py-8">
+      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+    </div>
+
     <!-- Table -->
-    <div class="overflow-x-auto">
-      <table class="w-full text-sm text-gray-700 dark:text-gray-300">
+    <div *ngIf="!isLoading" class="overflow-x-auto">
+      <!-- Empty state -->
+      <div *ngIf="filtered.length === 0" class="text-center py-8 text-gray-500 dark:text-gray-400">
+        <p class="text-lg">Aucun modèle trouvé.</p>
+        <p class="text-sm mt-2">Commencez par ajouter un modèle.</p>
+      </div>
+
+      <!-- Table content -->
+      <table *ngIf="filtered.length > 0" class="w-full text-sm text-gray-700 dark:text-gray-300">
         <thead class="bg-gray-100 dark:bg-gray-700 border-b">
           <tr>
             <th class="px-4 py-3 text-left">Désignation</th>
@@ -68,11 +90,6 @@
           </tr>
         </tbody>
       </table>
-    </div>
-
-    <!-- Empty State -->
-    <div *ngIf="filtered.length === 0" class="text-center py-8 text-gray-500 dark:text-gray-400">
-      Aucun modèle trouvé
     </div>
   </app-component-card>
 </div>

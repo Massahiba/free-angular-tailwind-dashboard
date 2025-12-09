@@ -1,65 +1,92 @@
 import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+import { map } from 'rxjs/operators';
 
-interface Modele {
-  id?: number;
-  designation: string;
-  marque: 'TOYOTA' | 'MERCEDES' | 'HYUNDAI' | 'PEUGEOT' | 'RENAULT' | 'VOLVO' | 'OTHER';
-  pays_origine: string;
-  type_vehicule: 'BERLINE' | 'SUV' | 'PICKUP' | 'UTILITAIRE' | 'BUS' | 'MINIBUS';
+/**
+ * Interface représentant un modèle de véhicule
+ * Contient les informations de base d'un modèle (désignation, marque, type, etc.)
+ */
+export interface Modele {
+  id?: number;                    // Identifiant unique (généré par le backend)
+  designation: string;            // Nom du modèle (ex: Corolla, Sprinter)
+  marque: 'TOYOTA' | 'MERCEDES' | 'HYUNDAI' | 'PEUGEOT' | 'RENAULT' | 'VOLVO';  // Marque du véhicule
+  pays_origine: string;           // Pays de fabrication
+  type_vehicule: 'BERLINE' | 'SUV' | 'PICKUP' | 'UTILITAIRE' | 'BUS' | 'MINIBUS';  // Type de véhicule
+  date_creation?: string;         // Date de création (gérée par le backend)
+  date_modification?: string;     // Date de dernière modification (gérée par le backend)
+  cree_par?: number;             // ID de l'utilisateur créateur
+  modifie_par?: number;          // ID de l'utilisateur modificateur
 }
 
+/**
+ * Interface représentant la réponse paginée de l'API Django
+ * Django REST Framework retourne toujours les listes dans ce format
+ */
+interface PaginatedResponse<T> {
+  count: number;              // Nombre total d'enregistrements
+  next: string | null;        // URL de la page suivante (null si dernière page)
+  previous: string | null;    // URL de la page précédente (null si première page)
+  results: T[];               // Tableau des résultats de la page actuelle
+}
+
+/**
+ * Service pour gérer les opérations CRUD sur les modèles de véhicules
+ * Communique avec l'API Django REST Framework
+ */
 @Injectable({
   providedIn: 'root'
 })
 export class ModeleService {
+  /** URL de base de l'API Django pour les modèles */
+  private apiUrl = 'http://localhost:8000/api/modeles';
 
-  private modeles: Modele[] = [
-    {
-      id: 1,
-      designation: 'Toyota Corolla',
-      marque: 'TOYOTA',
-      pays_origine: 'Japon',
-      type_vehicule: 'BERLINE'
-    },
-    {
-      id: 2,
-      designation: 'Mercedes-Benz Sprinter',
-      marque: 'MERCEDES',
-      pays_origine: 'Allemagne',
-      type_vehicule: 'UTILITAIRE'
-    }
-  ];
+  constructor(private http: HttpClient) {}
 
-  getAll(): Modele[] {
-    return this.modeles;
+  /**
+   * Récupère tous les modèles depuis l'API
+   * @returns Observable contenant un tableau de modèles
+   */
+  getAll(): Observable<Modele[]> {
+    return this.http.get<PaginatedResponse<Modele>>(this.apiUrl + '/')
+      .pipe(map(response => response.results));  // Extraction uniquement du tableau results
   }
 
-  getById(id: number): Modele | undefined {
-    return this.modeles.find(m => m.id === id);
+  /**
+   * Récupère un modèle spécifique par son ID
+   * @param id Identifiant du modèle
+   * @returns Observable contenant le modèle
+   */
+  getById(id: number): Observable<Modele> {
+    return this.http.get<Modele>(`${this.apiUrl}/${id}/`);
   }
 
-  create(modele: Modele): Modele {
-    const newId = Math.max(...this.modeles.map(m => m.id || 0), 0) + 1;
-    const newModele: Modele = { ...modele, id: newId };
-    this.modeles.push(newModele);
-    return newModele;
+  /**
+   * Crée un nouveau modèle dans la base de données
+   * @param modele Données du modèle à créer
+   * @returns Observable contenant le modèle créé (avec son ID généré)
+   */
+  create(modele: Modele): Observable<Modele> {
+    return this.http.post<Modele>(this.apiUrl + '/', modele);
   }
 
-  update(id: number, modele: Modele): Modele | undefined {
-    const index = this.modeles.findIndex(m => m.id === id);
-    if (index !== -1) {
-      this.modeles[index] = { ...modele, id };
-      return this.modeles[index];
-    }
-    return undefined;
+  /**
+   * Met à jour un modèle existant
+   * @param id Identifiant du modèle à modifier
+   * @param modele Nouvelles données du modèle
+   * @returns Observable contenant le modèle mis à jour
+   */
+  update(id: number, modele: Modele): Observable<Modele> {
+    return this.http.put<Modele>(`${this.apiUrl}/${id}/`, modele);
   }
 
-  delete(id: number): boolean {
-    const index = this.modeles.findIndex(m => m.id === id);
-    if (index !== -1) {
-      this.modeles.splice(index, 1);
-      return true;
-    }
-    return false;
+  /**
+   * Supprime un modèle de la base de données
+   * Note: La suppression peut échouer si le modèle est utilisé par des véhicules (protection CASCADE)
+   * @param id Identifiant du modèle à supprimer
+   * @returns Observable vide (void)
+   */
+  delete(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.apiUrl}/${id}/`);
   }
 }
