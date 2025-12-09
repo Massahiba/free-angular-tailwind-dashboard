@@ -1,132 +1,101 @@
-<app-page-breadcrumb pageTitle="Gestion des Utilisateurs" />
-
 <div class="space-y-6">
-  <!-- Card Principale -->
-  <app-component-card 
-    title="Utilisateurs"
-    desc="Gérez les utilisateurs de votre plateforme"
-  >
-    <!-- Messages de succès/erreur -->
-    @if (successMessage) {
-      <div class="mb-4 p-4 bg-green-100 dark:bg-green-900/30 border border-green-300 dark:border-green-800 rounded-lg text-green-800 dark:text-green-400 flex items-center justify-between">
-        <span>{{ successMessage }}</span>
-        <button (click)="successMessage = ''" class="text-xl">×</button>
-      </div>
-    }
+  <app-page-breadcrumb pageTitle="Utilisateurs" />
 
-    @if (errorMessage) {
-      <div class="mb-4 p-4 bg-red-100 dark:bg-red-900/30 border border-red-300 dark:border-red-800 rounded-lg text-red-800 dark:text-red-400 flex items-center justify-between">
-        <span>{{ errorMessage }}</span>
-        <button (click)="errorMessage = ''" class="text-xl">×</button>
-      </div>
-    }
+  <!-- Message de succès -->
+  <div *ngIf="successMessage" class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative dark:bg-green-900 dark:border-green-700 dark:text-green-200" role="alert">
+    <span class="block sm:inline">{{ successMessage }}</span>
+  </div>
 
-    <!-- Boutons d'actions -->
-    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-      <!-- Recherche -->
+  <!-- Message d'erreur -->
+  <div *ngIf="errorMessage" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative dark:bg-red-900 dark:border-red-700 dark:text-red-200" role="alert">
+    <span class="block sm:inline">{{ errorMessage }}</span>
+  </div>
+
+  <app-component-card title="Gestion des Utilisateurs" desc="Créer, modifier et gérer les utilisateurs de la plateforme.">
+    <!-- Search and Add Button -->
+    <div class="flex flex-col lg:flex-row gap-4 mb-6">
+      <!-- Search bar -->
       <input
-        [(ngModel)]="searchTerm"
         type="text"
         placeholder="Rechercher par nom, prénom, email ou username..."
-        class="px-4 py-2 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-500 dark:bg-gray-900 dark:text-white w-full sm:w-96"
+        [(ngModel)]="searchTerm"
+        class="flex-1 px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
       />
-      <!-- Bouton Ajouter -->
+
+      <!-- Add button -->
       <button
         (click)="openCreateModal()"
-        class="inline-flex items-center px-3 py-2 bg-brand-50 text-brand-500 dark:bg-brand-500/15 dark:text-brand-400 rounded-full font-medium gap-1 hover:bg-brand-100 dark:hover:bg-brand-500/25 transition cursor-pointer text-sm whitespace-nowrap"
+        class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 transition whitespace-nowrap"
       >
-        <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M12 5V19M5 12H19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        </svg>
-        Ajouter
+        + Ajouter
       </button>
     </div>
 
-    <!-- Tableau -->
-    @if (isLoading) {
-      <div class="flex justify-center items-center h-96">
-        <div class="text-gray-500">Chargement...</div>
+    <!-- Loading state -->
+    <div *ngIf="isLoading" class="flex justify-center items-center py-8">
+      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+    </div>
+
+    <!-- Table -->
+    <div *ngIf="!isLoading" class="overflow-x-auto">
+      <!-- Empty state -->
+      <div *ngIf="filteredUtilisateurs.length === 0" class="text-center py-8 text-gray-500 dark:text-gray-400">
+        <p class="text-lg">Aucun utilisateur trouvé.</p>
+        <p class="text-sm mt-2">Commencez par ajouter un utilisateur.</p>
       </div>
-    } @else if (filteredUtilisateurs.length === 0) {
-      <div class="flex flex-col justify-center items-center h-96 text-gray-500">
-        <p class="text-lg font-medium">Aucun utilisateur trouvé</p>
-      </div>
-    } @else {
-      <div class="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
-        <div class="max-w-full overflow-x-auto">
-          <table class="min-w-full">
-            <!-- Table Header -->
-            <thead class="border-b border-gray-100 dark:border-white/[0.05]">
-              <tr>
-                <th class="px-5 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400">Nom</th>
-                <th class="px-5 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400">Email</th>
-                <th class="px-5 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400">Téléphone</th>
-                <th class="px-5 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400">Rôle</th>
-                <th class="px-5 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400">Statut</th>
-                <th class="px-5 py-3 font-medium text-gray-500 text-start text-theme-xs dark:text-gray-400">Actions</th>
-              </tr>
-            </thead>
-            <!-- Table Body -->
-            <tbody class="divide-y divide-gray-100 dark:divide-white/[0.05]">
-              @for (utilisateur of filteredUtilisateurs; track utilisateur.id) {
-                <tr>
-                  <td class="px-5 py-4 sm:px-6 text-start">
-                    <span class="block font-medium text-gray-800 text-theme-sm dark:text-white/90">
-                      {{ utilisateur.first_name }} {{ utilisateur.last_name }}
-                    </span>
-                  </td>
-                  <td class="px-4 py-3 text-gray-500 text-start text-theme-sm dark:text-gray-400">
-                    {{ utilisateur.email }}
-                  </td>
-                  <td class="px-4 py-3 text-gray-500 text-start text-theme-sm dark:text-gray-400">
-                    {{ utilisateur.telephone || '-' }}
-                  </td>
-                  <td class="px-4 py-3 text-gray-500 text-start text-theme-sm dark:text-gray-400">
-                    <app-badge
-                      size="sm"
-                      [color]="getRoleBadgeColor(utilisateur)"
-                    >
-                      {{ getRoleLabel(utilisateur) }}
-                    </app-badge>
-                  </td>
-                  <td class="px-4 py-3 text-gray-500 text-start text-theme-sm dark:text-gray-400">
-                    <app-badge
-                      size="sm"
-                      [color]="getStatutBadgeColor(utilisateur.is_active)"
-                    >
-                      {{ getStatutLabel(utilisateur.is_active) }}
-                    </app-badge>
-                  </td>
-                  <td class="px-4 py-3 text-gray-500 text-start text-theme-sm dark:text-gray-400">
-                    <div class="flex gap-2">
-                      <button
-                        (click)="openEditModal(utilisateur)"
-                        class="p-2 text-blue-600 hover:bg-blue-100 dark:hover:bg-blue-900 rounded-lg transition"
-                        title="Éditer"
-                      >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                      </button>
-                      <button
-                        (click)="openDeleteModal(utilisateur)"
-                        class="p-2 text-red-600 hover:bg-red-100 dark:hover:bg-red-900 rounded-lg transition"
-                        title="Supprimer"
-                      >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3m-7 0h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                        </svg>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </div>
-    }
+
+      <!-- Table content -->
+      <table *ngIf="filteredUtilisateurs.length > 0" class="w-full text-sm text-gray-700 dark:text-gray-300">
+        <thead class="bg-gray-100 dark:bg-gray-700 border-b">
+          <tr>
+            <th class="px-4 py-3 text-left">Nom</th>
+            <th class="px-4 py-3 text-left">Email</th>
+            <th class="px-4 py-3 text-left">Téléphone</th>
+            <th class="px-4 py-3 text-left">Rôle</th>
+            <th class="px-4 py-3 text-left">Statut</th>
+            <th class="px-4 py-3 text-center">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let utilisateur of filteredUtilisateurs" class="border-b hover:bg-gray-50 dark:hover:bg-gray-700">
+            <td class="px-4 py-3">{{ utilisateur.first_name }} {{ utilisateur.last_name }}</td>
+            <td class="px-4 py-3">{{ utilisateur.email }}</td>
+            <td class="px-4 py-3">{{ utilisateur.telephone || '-' }}</td>
+            <td class="px-4 py-3">
+              <app-badge [color]="getRoleBadgeColor(utilisateur)">
+                {{ getRoleLabel(utilisateur) }}
+              </app-badge>
+            </td>
+            <td class="px-4 py-3">
+              <app-badge [color]="getStatutBadgeColor(utilisateur.is_active)">
+                {{ getStatutLabel(utilisateur.is_active) }}
+              </app-badge>
+            </td>
+            <td class="px-4 py-3 text-center space-x-2">
+              <button
+                (click)="openEditModal(utilisateur)"
+                class="p-2 text-blue-600 hover:bg-blue-100 dark:hover:bg-blue-900 rounded-lg transition"
+                title="Éditer"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <button
+                (click)="openDeleteModal(utilisateur)"
+                class="p-2 text-red-600 hover:bg-red-100 dark:hover:bg-red-900 rounded-lg transition"
+                title="Supprimer"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3m-7 0h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </app-component-card>
 </div>
 
