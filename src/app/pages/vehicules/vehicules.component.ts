@@ -1,25 +1,19 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { VehiculeService } from '../../shared/services/vehicule.service';
+import { VehiculeService, Vehicule } from '../../shared/services/vehicule.service';
+import { ModeleService, Modele } from '../../shared/services/modele.service';
 import { PageBreadcrumbComponent } from '../../shared/components/common/page-breadcrumb/page-breadcrumb.component';
 import { ComponentCardComponent } from '../../shared/components/common/component-card/component-card.component';
 import { BadgeComponent } from '../../shared/components/ui/badge/badge.component';
 import { ModalComponent } from '../../shared/components/ui/modal/modal.component';
 import { FormFieldComponent } from '../../shared/components/ui/form-field/form-field.component';
 
-interface Vehicule {
-  id?: number;
-  immatriculation: string;
-  kilometrage_actuel: number;
-  mise_en_circulation?: string;
-  carburant: 'ESS' | 'DIE' | 'HYB';
-  modele_id: number;
-  estDisponibilite: boolean;
-  date_visite?: string;
-  date_vidange?: string;
-}
-
+/**
+ * Composant de gestion des véhicules du parc automobile
+ * Permet de créer, afficher, modifier et supprimer des véhicules
+ * Gère également le filtrage par disponibilité
+ */
 @Component({
   selector: 'app-vehicules',
   standalone: true,
@@ -29,37 +23,160 @@ interface Vehicule {
 })
 export class VehiculesComponent implements OnInit {
 
+  // ============================================================
+  //  ÉTAT DES DONNÉES
+  // ============================================================
+  
+  /** Liste complète des véhicules chargés depuis l'API */
   vehicules: Vehicule[] = [];
+  
+  /** Liste des modèles disponibles pour le formulaire */
+  modeles: Modele[] = [];
+  
+  /** Terme de recherche saisi par l'utilisateur */
   searchTerm: string = '';
+  
+  /** Indicateur de chargement (affiche un spinner pendant les requêtes) */
   isLoading: boolean = false;
 
+  /** Filtre de disponibilité */
+  filterDisponibilite: 'tous' | 'disponibles' | 'indisponibles' = 'tous';
+
+  // ============================================================
+  //  CONTRÔLE DES MODALES
+  // ============================================================
+  
+  /** Affiche/cache la modale de création/édition */
   showModal: boolean = false;
+  
+  /** Affiche/cache la modale de confirmation de suppression */
   showDeleteModal: boolean = false;
+  
+  /** Flag pour savoir si on est en mode édition (true) ou création (false) */
   isEditMode: boolean = false;
+  
+  /** Véhicule actuellement sélectionné pour édition ou suppression */
   selectedVehicule: Vehicule | null = null;
 
+  // ============================================================
+  //  MESSAGES UTILISATEUR
+  // ============================================================
+  
+  /** Message d'erreur global (affiché en haut de la page) */
+  errorMessage: string = '';
+
+  /** Message de succès (affiché en haut de la page) */
+  successMessage: string = '';
+
+  // ============================================================
+  //  DONNÉES DU FORMULAIRE
+  // ============================================================
+  
+
+  /** Objet contenant les données du formulaire d'ajout/édition */
   formData: Vehicule = {
     immatriculation: '',
     kilometrage_actuel: 0,
+    mise_en_circulation: '',
     carburant: 'DIE',
-    modele_id: 1,
-    estDisponibilite: true
+    modele: 0,
+    estDisponibilite: true,
+    date_visite: '',
+    date_vidange: ''
   };
 
+  /** 
+   * ID du modèle sélectionné - stocké séparément car app-form-field 
+   * peut écraser formData.modele avec le texte de l'option 
+   */
+  private selectedModeleId: number = 0;
+
+  /** Dictionnaire stockant les messages d'erreur par champ */
   errors: { [key: string]: string } = {};
 
-  constructor(private vehiculeService: VehiculeService) {}
+  constructor(
+    private vehiculeService: VehiculeService,
+    private modeleService: ModeleService
+  ) {}
 
+  /**
+   * Méthode de cycle de vie Angular - exécutée au chargement du composant
+   * Charge la liste des véhicules et des modèles depuis l'API
+   */
   ngOnInit() {
+    this.loadModeles();
     this.loadData();
   }
 
-  loadData() {
-    this.isLoading = true;
-    this.vehicules = this.vehiculeService.getAll();
-    this.isLoading = false;
+  // ============================================================
+  //  CHARGEMENT DES DONNÉES
+  // ============================================================
+
+  /**
+   * Charge tous les modèles disponibles depuis l'API
+   * Nécessaire pour le select du formulaire
+   */
+  loadModeles() {
+    this.modeleService.getAll().subscribe({
+      next: (data) => {
+        this.modeles = data;
+      },
+      error: (error) => {
+        console.error('Erreur lors du chargement des modèles:', error);
+      }
+    });
   }
 
+  /**
+   * Charge les véhicules depuis l'API Django selon le filtre sélectionné
+   * Gère les états de chargement et les erreurs
+   */
+  loadData() {
+    this.isLoading = true;
+    this.errorMessage = '';
+    
+    // Charger selon le filtre sélectionné
+    let observable;
+    switch(this.filterDisponibilite) {
+      case 'disponibles':
+        observable = this.vehiculeService.getDisponibles();
+        break;
+      case 'indisponibles':
+        observable = this.vehiculeService.getIndisponibles();
+        break;
+      default:
+        observable = this.vehiculeService.getAll();
+    }
+
+    observable.subscribe({
+      next: (data) => {
+        this.vehicules = data;
+        this.isLoading = false;
+      },
+      error: (error) => {
+        console.error('Erreur lors du chargement des véhicules:', error);
+        this.errorMessage = 'Impossible de charger les véhicules. Veuillez réessayer plus tard.';
+        this.isLoading = false;
+      }
+    });
+  }
+
+  /**
+   * Recharge les données lorsque le filtre de disponibilité change
+   */
+  onFilterChange() {
+    this.loadData();
+  }
+
+  // ============================================================
+  //  FILTRAGE ET RECHERCHE
+  // ============================================================
+
+  /**
+   * Getter qui filtre les véhicules en fonction du terme de recherche
+   * Recherche dans: immatriculation
+   * @returns Liste filtrée des véhicules
+   */
   get filtered() {
     if (!this.searchTerm) return this.vehicules;
     return this.vehicules.filter(v =>
@@ -67,78 +184,324 @@ export class VehiculesComponent implements OnInit {
     );
   }
 
+  // ============================================================
+  //  GESTION DES MODALES
+  // ============================================================
+
+  /**
+   * Ouvre la modale de création d'un nouveau véhicule
+   * Réinitialise le formulaire avec des valeurs par défaut
+   */
   openCreateModal() {
     this.isEditMode = false;
     this.resetForm();
     this.showModal = true;
   }
 
+  /**
+   * Ouvre la modale en mode édition
+   * Charge les détails complets du véhicule avant d'éditer
+   * @param vehicule Le véhicule à modifier (version liste simplifiée)
+   */
   openEditModal(vehicule: Vehicule) {
+    console.log('🔧 === DÉBUT ÉDITION ===');
+    console.log('🔧 Véhicule depuis liste:', JSON.stringify(vehicule, null, 2));
+    
+    // Toujours charger les détails complets depuis l'API
+    // car la liste ne contient pas tous les champs nécessaires
+    if (vehicule.id) {
+      this.isLoading = true;
+      this.vehiculeService.getById(vehicule.id).subscribe({
+        next: (detailedVehicule) => {
+          console.log('🔧 Véhicule détaillé depuis API:', JSON.stringify(detailedVehicule, null, 2));
+          this.prepareEditForm(detailedVehicule);
+          this.isLoading = false;
+        },
+        error: (error) => {
+          console.error('❌ Erreur lors du chargement des détails:', error);
+          this.errorMessage = 'Impossible de charger les détails du véhicule';
+          this.isLoading = false;
+        }
+      });
+    }
+  }
+
+  /**
+   * Prépare le formulaire d'édition avec les données complètes du véhicule
+   * @param vehicule Le véhicule avec TOUS les champs
+   */
+  private prepareEditForm(vehicule: Vehicule) {
+    console.log('🔧 Préparation du formulaire...');
+    console.log('🔧 vehicule.modele:', vehicule.modele);
+    console.log('🔧 typeof vehicule.modele:', typeof vehicule.modele);
+    
     this.isEditMode = true;
     this.selectedVehicule = vehicule;
-    this.formData = { ...vehicule };
+    
+    // Extraire l'ID du modèle correctement
+    let modeleId: number;
+    
+    if (typeof vehicule.modele === 'object' && vehicule.modele !== null) {
+      // Le modèle est un objet avec un ID
+      modeleId = (vehicule.modele as any).id || 0;
+    } else {
+      // Le modèle est déjà un nombre (ou null/undefined)
+      modeleId = Number(vehicule.modele) || 0;
+    }
+    
+    console.log('🔧 modeleId extrait:', modeleId);
+    
+    // Stocker l'ID du modèle dans une variable séparée pour éviter qu'il soit écrasé
+    this.selectedModeleId = modeleId;
+  
+    // Copie uniquement les champs éditables 
+    this.formData = {
+      id: vehicule.id,
+      immatriculation: vehicule.immatriculation,
+      kilometrage_actuel: vehicule.kilometrage_actuel,
+      mise_en_circulation: vehicule.mise_en_circulation,
+      carburant: vehicule.carburant,
+      modele: modeleId,
+      estDisponibilite: vehicule.estDisponibilite,
+      date_visite: vehicule.date_visite || '',
+      date_vidange: vehicule.date_vidange || ''
+    };
+    
+    console.log('🔧 formData.modele final:', this.formData.modele);
+    console.log('🔧 selectedModeleId sauvegardé:', this.selectedModeleId);
+    console.log('🔧 formData.mise_en_circulation:', this.formData.mise_en_circulation);
+    console.log('🔧 formData.carburant:', this.formData.carburant);
+    console.log('🔧 formData complet:', JSON.stringify(this.formData, null, 2));
+    console.log('🔧 === FIN ÉDITION ===');
     this.showModal = true;
   }
 
-  validateForm(): boolean {
-    this.errors = {};
-    if (!this.formData.immatriculation.trim()) this.errors['immatriculation'] = 'Immatriculation requise';
-    if (this.formData.kilometrage_actuel < 0) this.errors['kilometrage_actuel'] = 'Kilométrage invalide';
-    return Object.keys(this.errors).length === 0;
-  }
-
-  saveData() {
-    if (!this.validateForm()) return;
-
-    if (this.isEditMode && this.selectedVehicule?.id) {
-      this.vehiculeService.update(this.selectedVehicule.id, this.formData);
-      this.vehicules = this.vehicules.map(v =>
-        v.id === this.selectedVehicule?.id ? { ...this.formData, id: v.id } : v
-      );
-      alert('Véhicule modifié avec succès!');
-    } else {
-      this.vehiculeService.create(this.formData);
-      this.vehicules.push({ ...this.formData, id: Math.max(...this.vehicules.map(v => v.id || 0), 0) + 1 });
-      alert('Véhicule créé avec succès!');
-    }
-    this.closeModal();
-  }
-
-  openDeleteModal(vehicule: Vehicule) {
-    this.selectedVehicule = vehicule;
-    this.showDeleteModal = true;
-  }
-
-  deleteData() {
-    if (this.selectedVehicule?.id) {
-      this.vehiculeService.delete(this.selectedVehicule.id);
-      this.vehicules = this.vehicules.filter(v => v.id !== this.selectedVehicule?.id);
-      alert('Véhicule supprimé avec succès!');
-      this.closeDeleteModal();
-    }
-  }
-
+  /**
+   * Ferme la modale de création/édition
+   * Réinitialise le formulaire et les erreurs
+   */
   closeModal() {
     this.showModal = false;
     this.resetForm();
   }
 
+  /**
+   * Ouvre la modale de confirmation avant suppression
+   * @param vehicule Le véhicule à supprimer
+   */
+  openDeleteModal(vehicule: Vehicule) {
+    this.selectedVehicule = vehicule;
+    this.showDeleteModal = true;
+  }
+
+  /**
+   * Ferme la modale de suppression
+   */
   closeDeleteModal() {
     this.showDeleteModal = false;
     this.selectedVehicule = null;
   }
 
+  // ============================================================
+  //  VALIDATION DU FORMULAIRE
+  // ============================================================
+
+  /**
+   * Valide les champs du formulaire
+   * Vérifie: immatriculation, kilométrage, date de mise en circulation, modèle
+   * @returns true si le formulaire est valide, false sinon
+   */
+  validateForm(): boolean {
+    this.errors = {};
+    
+    if (!this.formData.immatriculation.trim()) {
+      this.errors['immatriculation'] = 'Immatriculation requise';
+    }
+    
+    if (this.formData.kilometrage_actuel < 0) {
+      this.errors['kilometrage_actuel'] = 'Le kilométrage doit être positif';
+    }
+    
+    if (!this.formData.mise_en_circulation) {
+      this.errors['mise_en_circulation'] = 'Date de mise en circulation requise';
+    }
+    
+    if (!this.formData.modele || this.formData.modele === 0) {
+      this.errors['modele'] = 'Veuillez sélectionner un modèle';
+    }
+    
+    return Object.keys(this.errors).length === 0;
+  }
+
+  // ============================================================
+  //  OPÉRATIONS CRUD
+  // ============================================================
+
+  /**
+   * Sauvegarde un véhicule (création ou modification)
+   * En MODE CRÉATION: envoie POST à l'API Django
+   * En MODE ÉDITION: envoie PUT à l'API Django
+   */
+  saveData() {
+    // Validation obligatoire avant envoi
+    if (!this.validateForm()) return;
+
+    this.isLoading = true;
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    // Nettoyer les données en ne gardant que les champs modifiables
+    // Utiliser selectedModeleId qui contient toujours l'ID numérique correct
+    const cleanData: any = {
+      immatriculation: this.formData.immatriculation,
+      kilometrage_actuel: Number(this.formData.kilometrage_actuel),
+      mise_en_circulation: this.formData.mise_en_circulation,
+      carburant: this.formData.carburant,
+      modele_id: this.selectedModeleId,
+      estDisponibilite: this.formData.estDisponibilite
+    };
+    
+    // Ajouter les champs optionnels seulement s'ils ont une valeur
+    if (this.formData.date_visite) {
+      cleanData.date_visite = this.formData.date_visite;
+    }
+    if (this.formData.date_vidange) {
+      cleanData.date_vidange = this.formData.date_vidange;
+    }
+
+    console.log(' Données à envoyer:', cleanData);
+    console.log(' Mode édition:', this.isEditMode);
+    console.log(' ID véhicule:', this.selectedVehicule?.id);
+
+    if (this.isEditMode && this.selectedVehicule?.id) {
+      // MODE ÉDITION - Mise à jour d'un véhicule existant
+      this.vehiculeService.update(this.selectedVehicule.id, cleanData).subscribe({
+        next: (updated) => {
+          // Mettre à jour la liste locale avec les nouvelles données
+          const index = this.vehicules.findIndex(v => v.id === updated.id);
+          if (index !== -1) {
+            this.vehicules[index] = updated;
+          }
+          this.successMessage = 'Véhicule modifié avec succès!';
+          this.isLoading = false;
+          this.closeModal();
+          // Masquer le message après 3 secondes
+          setTimeout(() => { this.successMessage = ''; }, 3000);
+        },
+        error: (error) => {
+          console.error('Erreur lors de la modification:', error);
+          console.error('Détails de l\'erreur:', error.error);
+          console.error('Status:', error.status);
+          console.error('Message:', error.message);
+          
+          // Afficher le message d'erreur spécifique du backend si disponible
+          if (error.error && typeof error.error === 'object') {
+            const errorMessages = Object.entries(error.error)
+              .map(([key, value]) => `${key}: ${value}`)
+              .join(', ');
+            this.errorMessage = `Erreur: ${errorMessages}`;
+          } else if (error.error) {
+            this.errorMessage = `Erreur: ${error.error}`;
+          } else {
+            this.errorMessage = 'Erreur lors de la modification du véhicule';
+          }
+          this.isLoading = false;
+        }
+      });
+    } else {
+      // MODE CRÉATION - Ajout d'un nouveau véhicule
+      this.vehiculeService.create(cleanData).subscribe({
+        next: (newVehicule) => {
+          // Ajouter le nouveau véhicule à la liste locale
+          this.vehicules.push(newVehicule);
+          this.successMessage = 'Véhicule créé avec succès!';
+          this.isLoading = false;
+          this.closeModal();
+          // Masquer le message après 3 secondes
+          setTimeout(() => { this.successMessage = ''; }, 3000);
+        },
+        error: (error) => {
+          console.error('Erreur lors de la création:', error);
+          console.error('Détails de l\'erreur:', error.error);
+          console.error('Status:', error.status);
+          
+          // Afficher le message d'erreur spécifique du backend si disponible
+          if (error.error && typeof error.error === 'object') {
+            const errorMessages = Object.entries(error.error)
+              .map(([key, value]) => `${key}: ${value}`)
+              .join(', ');
+            this.errorMessage = `Erreur: ${errorMessages}`;
+          } else if (error.error) {
+            this.errorMessage = `Erreur: ${error.error}`;
+          } else {
+            this.errorMessage = 'Erreur lors de la création du véhicule';
+          }
+          this.isLoading = false;
+        }
+      });
+    }
+  }
+
+  /**
+   * Supprime un véhicule de la base de données
+   * Note: La suppression peut échouer si le véhicule est utilisé par des missions, vidanges, etc.
+   * (protection au niveau du backend Django)
+   */
+  deleteData() {
+    if (this.selectedVehicule?.id) {
+      this.isLoading = true;
+      this.errorMessage = '';
+      this.successMessage = '';
+
+      this.vehiculeService.delete(this.selectedVehicule.id).subscribe({
+        next: () => {
+          // Retirer le véhicule de la liste locale
+          this.vehicules = this.vehicules.filter(v => v.id !== this.selectedVehicule?.id);
+          this.successMessage = 'Véhicule supprimé avec succès!';
+          this.isLoading = false;
+          this.closeDeleteModal();
+          // Masquer le message après 3 secondes
+          setTimeout(() => { this.successMessage = ''; }, 3000);
+        },
+        error: (error) => {
+          console.error('Erreur lors de la suppression:', error);
+          this.errorMessage = 'Erreur lors de la suppression du véhicule. Il est peut-être utilisé par des missions ou des maintenances.';
+          this.isLoading = false;
+          this.closeDeleteModal();
+        }
+      });
+    }
+  }
+
+  // ============================================================
+  //  UTILITAIRES
+  // ============================================================
+
+  /**
+   * Réinitialise le formulaire avec des valeurs par défaut
+   * Efface également les erreurs de validation
+   */
   private resetForm() {
     this.formData = {
       immatriculation: '',
       kilometrage_actuel: 0,
+      mise_en_circulation: '',
       carburant: 'DIE',
-      modele_id: 1,
-      estDisponibilite: true
+      modele: 0,
+      estDisponibilite: true,
+      date_visite: '',
+      date_vidange: ''
     };
+    this.selectedModeleId = 0;
     this.errors = {};
   }
 
+  /**
+   * Retourne la couleur du badge pour un type de carburant donné
+   * Utilisé pour la coloration visuelle dans le tableau
+   * @param carburant Le type de carburant
+   * @returns Couleur du badge ('success', 'info', 'warning', 'error')
+   */
   getCarburantBadgeColor(carburant: string): 'success' | 'info' | 'warning' | 'error' {
     const colors: { [key: string]: 'success' | 'info' | 'warning' | 'error' } = {
       'ESS': 'info',
@@ -148,7 +511,24 @@ export class VehiculesComponent implements OnInit {
     return colors[carburant] || 'info';
   }
 
+  /**
+   * Retourne la couleur du badge pour la disponibilité
+   * @param disponible État de disponibilité
+   * @returns Couleur du badge ('success' ou 'error')
+   */
   getDisponibilityBadgeColor(disponible: boolean): 'success' | 'error' {
     return disponible ? 'success' : 'error';
+  }
+
+  /**
+   * Retourne le nom complet du modèle pour affichage
+   * @param vehicule Le véhicule dont on veut afficher le modèle
+   * @returns Nom du modèle ou '-' si non disponible
+   */
+  getModeleLabel(vehicule: Vehicule): string {
+    if (vehicule.modele_info) {
+      return `${vehicule.modele_info.marque} ${vehicule.modele_info.designation}`;
+    }
+    return '-';
   }
 }
