@@ -20,17 +20,22 @@ import { UserDropdownComponent } from '../../components/header/user-dropdown/use
 export class AppHeaderComponent {
   isApplicationMenuOpen = false;
   readonly isMobileOpen$;
+  readonly isExpanded$;
 
   @ViewChild('searchInput') searchInput!: ElementRef<HTMLInputElement>;
 
   constructor(public sidebarService: SidebarService) {
     this.isMobileOpen$ = this.sidebarService.isMobileOpen$;
+    this.isExpanded$ = this.sidebarService.isExpanded$;
   }
 
   handleToggle() {
+    console.log('🔘 handleToggle appelé - Largeur écran:', window.innerWidth);
     if (window.innerWidth >= 1280) {
+      console.log('📱 Mode DESKTOP - toggleExpanded()');
       this.sidebarService.toggleExpanded();
     } else {
+      console.log('📱 Mode MOBILE - toggleMobileOpen()');
       this.sidebarService.toggleMobileOpen();
     }
   }

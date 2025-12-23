@@ -26,7 +26,9 @@ export class SidebarService {
   }
 
   toggleMobileOpen() {
-    this.isMobileOpenSubject.next(!this.isMobileOpenSubject.value);
+    const newValue = !this.isMobileOpenSubject.value;
+    console.log('🔄 toggleMobileOpen - Ancien état:', this.isMobileOpenSubject.value, '→ Nouvel état:', newValue);
+    this.isMobileOpenSubject.next(newValue);
   }
 
   setHovered(val: boolean) {
