@@ -215,12 +215,18 @@ export class ModelesComponent implements OnInit {
 
     // Nettoyer les données en ne gardant que les champs modifiables
     // Exclure: id, date_creation, date_modification, cree_par, modifie_par
+    // NOTE: cree_par et modifie_par doivent être remplis automatiquement par le backend
+    // via request.user (utilisateur extrait du token JWT)
     const cleanData = {
-      designation: this.formData.designation,
+      designation: this.formData.designation.trim(),
       marque: this.formData.marque,
-      pays_origine: this.formData.pays_origine,
+      pays_origine: this.formData.pays_origine.trim(),
       type_vehicule: this.formData.type_vehicule
     } as Modele;
+    
+    console.log('🔍 [DEBUG] Données envoyées au backend:', JSON.stringify(cleanData, null, 2));
+    console.log('🔍 [DEBUG] Token présent dans localStorage:', !!localStorage.getItem('access_token'));
+    console.log('🔍 [DEBUG] URL cible:', this.isEditMode ? `PUT /api/modeles/${this.selectedModele?.id}/` : 'POST /api/modeles/');
 
     if (this.isEditMode && this.selectedModele?.id) {
       // MODE ÉDITION - Mise à jour d'un modèle existant
@@ -247,6 +253,9 @@ export class ModelesComponent implements OnInit {
       // MODE CRÉATION - Ajout d'un nouveau modèle
       this.modeleService.create(cleanData).subscribe({
         next: (newModele) => {
+          console.log('✅ [DEBUG] Modèle créé - Réponse du backend:', newModele);
+          console.log('🔍 [DEBUG] Champ cree_par:', newModele.cree_par || '❌ NON RENSEIGNÉ');
+          
           // Ajouter le nouveau modèle à la liste locale
           this.modeles.push(newModele);
           this.successMessage = 'Modèle créé avec succès!';
@@ -256,7 +265,8 @@ export class ModelesComponent implements OnInit {
           setTimeout(() => { this.successMessage = ''; }, 3000);
         },
         error: (error) => {
-          console.error('Erreur lors de la création:', error);
+          console.error('❌ [DEBUG] Erreur lors de la création:', error);
+          console.error('❌ [DEBUG] Détails de l\'erreur:', error.error);
           this.errorMessage = 'Erreur lors de la création du modèle';
           this.isLoading = false;
         }
@@ -322,11 +332,7 @@ export class ModelesComponent implements OnInit {
   getMarqueBadgeColor(marque: string): 'success' | 'info' | 'warning' | 'error' {
     const colors: { [key: string]: 'success' | 'info' | 'warning' | 'error' } = {
       'TOYOTA': 'success',
-      'MERCEDES': 'info',
-      'VOLVO': 'warning',
-      'PEUGEOT': 'info',
-      'HYUNDAI': 'info',
-      'RENAULT': 'warning'
+      'MERCEDES': 'info'
     };
     return colors[marque] || 'info';
   }
@@ -342,9 +348,7 @@ export class ModelesComponent implements OnInit {
       'BERLINE': 'success',
       'SUV': 'info',
       'PICKUP': 'warning',
-      'UTILITAIRE': 'warning',
-      'BUS': 'error',
-      'MINIBUS': 'info'
+      'UTILITAIRE': 'warning'
     };
     return colors[type] || 'info';
   }

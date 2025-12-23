@@ -10,9 +10,9 @@ import { map } from 'rxjs/operators';
 export interface Modele {
   id?: number;                    // Identifiant unique (généré par le backend)
   designation: string;            // Nom du modèle (ex: Corolla, Sprinter)
-  marque: 'TOYOTA' | 'MERCEDES' | 'HYUNDAI' | 'PEUGEOT' | 'RENAULT' | 'VOLVO';  // Marque du véhicule
+  marque: 'TOYOTA' | 'MERCEDES';  // Marque du véhicule (synchronisé avec le backend)
   pays_origine: string;           // Pays de fabrication
-  type_vehicule: 'BERLINE' | 'SUV' | 'PICKUP' | 'UTILITAIRE' | 'BUS' | 'MINIBUS';  // Type de véhicule
+  type_vehicule: 'BERLINE' | 'SUV' | 'PICKUP' | 'UTILITAIRE';  // Type de véhicule (synchronisé avec le backend)
   date_creation?: string;         // Date de création (gérée par le backend)
   date_modification?: string;     // Date de dernière modification (gérée par le backend)
   cree_par?: number;             // ID de l'utilisateur créateur
