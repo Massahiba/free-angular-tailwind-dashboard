@@ -21,12 +21,7 @@ export interface Vehicule {
   date_modification?: string;         // Date de dernière modification (gérée par le backend)
   cree_par?: number;                  // ID de l'utilisateur créateur
   modifie_par?: number;               // ID de l'utilisateur modificateur
-  modele_info?: {                     // Informations du modèle (en lecture seule)
-    id: number;
-    designation: string;
-    marque: string;
-    type_vehicule: string;
-  };
+  modele_info?: string;               // Chaîne formatée du modèle: "MARQUE - DESIGNATION" (en lecture seule)
 }
 
 /**

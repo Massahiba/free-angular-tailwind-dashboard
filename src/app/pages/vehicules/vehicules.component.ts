@@ -151,6 +151,9 @@ export class VehiculesComponent implements OnInit {
     observable.subscribe({
       next: (data) => {
         this.vehicules = data;
+        console.log('📋 Véhicules chargés:', data);
+        console.log('📋 date_visite du premier:', data[0]?.date_visite);
+        console.log('📋 date_vidange du premier:', data[0]?.date_vidange);
         this.isLoading = false;
       },
       error: (error) => {
@@ -444,7 +447,7 @@ export class VehiculesComponent implements OnInit {
 
   /**
    * Supprime un véhicule de la base de données
-   * Note: La suppression peut échouer si le véhicule est utilisé par des missions, vidanges, etc.
+   * : La suppression peut échouer si le véhicule est utilisé par des missions, vidanges, etc.
    * (protection au niveau du backend Django)
    */
   deleteData() {
@@ -513,8 +516,8 @@ export class VehiculesComponent implements OnInit {
 
   /**
    * Retourne la couleur du badge pour la disponibilité
-   * @param disponible État de disponibilité
-   * @returns Couleur du badge ('success' ou 'error')
+   * paramettre disponible État de disponibilité
+   * retourne  Couleur du badge ('success' ou 'error')
    */
   getDisponibilityBadgeColor(disponible: boolean): 'success' | 'error' {
     return disponible ? 'success' : 'error';
@@ -522,13 +525,25 @@ export class VehiculesComponent implements OnInit {
 
   /**
    * Retourne le nom complet du modèle pour affichage
-   * @param vehicule Le véhicule dont on veut afficher le modèle
-   * @returns Nom du modèle ou '-' si non disponible
+   * paramettre vehicule Le véhicule dont on veut afficher le modèle
+   * retourne Nom du modèle ou '-' si non disponible
    */
   getModeleLabel(vehicule: Vehicule): string {
+    // Priorité 1: Utiliser modele_info (chaîne formatée renvoyée par le backend)
     if (vehicule.modele_info) {
-      return `${vehicule.modele_info.marque} ${vehicule.modele_info.designation}`;
+      return vehicule.modele_info;
     }
+    
+    // Priorité 2: Chercher dans la liste des modèles chargés
+    if (typeof vehicule.modele === 'number') {
+      const modele = this.modeles.find(m => m.id === vehicule.modele);
+      if (modele) {
+        return `${modele.marque} ${modele.designation}`;
+      }
+    }
+    
+    // Si rien n'est trouvé
     return '-';
   }
-}
+  }
+
