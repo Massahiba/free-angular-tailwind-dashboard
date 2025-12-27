@@ -188,8 +188,9 @@ export class VidangesComponent implements OnInit, OnDestroy {
     let filtered = [...this.vidanges];
     
     // Filtre par véhicule sélectionné
-    if (this.selectedVehiculeFilter > 0) {
-      filtered = filtered.filter(v => v.vehicule === this.selectedVehiculeFilter);
+    const vehiculeFilterId = Number(this.selectedVehiculeFilter);
+    if (vehiculeFilterId > 0) {
+      filtered = filtered.filter(v => v.vehicule === vehiculeFilterId);
     }
     
     // Filtre par terme de recherche
@@ -342,9 +343,9 @@ export class VidangesComponent implements OnInit, OnDestroy {
   //  OPÉRATIONS CRUD
   // ============================================================
   /**
-   *  Sauvegarde une vidange (création ou édition)
-   * - En CRÉATION: envoie POST à l'API Django
-   * - En ÉDITION: envoie PUT à l'API Django
+   * Sauvegarde une vidange (création ou édition)
+   * En CRÉATION: envoie POST à l'API Django
+   * En ÉDITION: envoie PUT à l'API Django
    */
   saveVidange() {
     // Validation obligatoire
@@ -352,7 +353,7 @@ export class VidangesComponent implements OnInit, OnDestroy {
       console.log('Validation echouee, erreurs:', this.errors);
       return;
     }
-
+    // Des logs pour debug
     console.log('=== DEBUT SAVE VIDANGE ===');
     console.log('isEditMode:', this.isEditMode);
     console.log('Donnees formulaire:', this.formData);
@@ -589,5 +590,15 @@ export class VidangesComponent implements OnInit, OnDestroy {
       type_huile: ''
     };
     this.errors = {};
+  }
+
+  /**
+   * Gestionnaire de changement pour le filtre de véhicule
+   * Convertit la valeur string en number
+   */
+  onVehiculeFilterChange(value: any) {
+    this.selectedVehiculeFilter = Number(value);
+    console.log('🚗 Filtre véhicule changé:', this.selectedVehiculeFilter, 'Type:', typeof this.selectedVehiculeFilter);
+    console.log('📊 Vidanges filtrées:', this.filteredVidanges.length);
   }
 }

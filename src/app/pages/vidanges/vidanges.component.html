@@ -22,6 +22,7 @@
           </label>
           <select
             [(ngModel)]="selectedVehiculeFilter"
+            (ngModelChange)="onVehiculeFilterChange($event)"
             class="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none shadow shadow-red-500/25"
           >
             <option [value]="0">Tous les véhicules</option>
@@ -33,7 +34,7 @@
         </div>
       </div>
       
-      <!-- Bottom row: Search bar and Add button -->
+      <!--Barre de recherche et boutton Ajouter -->
       <div class="flex flex-col lg:flex-row gap-4">
         <!-- Search bar -->
         <input
@@ -43,7 +44,7 @@
           class="flex-1 px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none shadow shadow-red-500/25"
         />
 
-        <!-- Add button -->
+        <!-- ajout button -->
         <button
           (click)="openCreateModal()"
           class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 transition whitespace-nowrap"
