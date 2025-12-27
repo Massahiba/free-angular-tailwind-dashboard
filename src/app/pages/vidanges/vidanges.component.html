@@ -12,23 +12,45 @@
   </div>
 
   <app-component-card title="Gestion des Vidanges" desc="Suivi des changements d'huile et de maintenance des moteurs.">
-    <!-- Search and Add Button -->
-    <div class="flex flex-col lg:flex-row gap-4 mb-6">
-      <!-- Search bar -->
-      <input
-        type="text"
-        placeholder="Rechercher par type d'huile, véhicule ou date..."
-        [(ngModel)]="searchTerm"
-        class="flex-1 px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-      />
+    <!-- Filters and Add Button -->
+    <div class="flex flex-col gap-4 mb-6">
+      <!-- Top row: Vehicle filter -->
+      <div class="flex flex-col sm:flex-row gap-4">
+        <div class="flex-1">
+          <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+             Filtrer par véhicule
+          </label>
+          <select
+            [(ngModel)]="selectedVehiculeFilter"
+            class="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none shadow shadow-red-500/25"
+          >
+            <option [value]="0">Tous les véhicules</option>
+            <option *ngFor="let vehicule of vehicules" [value]="vehicule.id">
+              {{ vehicule.immatriculation }} - {{ vehicule.modele_info }} 
+              ({{ getVidangeCountForVehicule(vehicule.id!) }} vidange(s))
+            </option>
+          </select>
+        </div>
+      </div>
+      
+      <!-- Bottom row: Search bar and Add button -->
+      <div class="flex flex-col lg:flex-row gap-4">
+        <!-- Search bar -->
+        <input
+          type="text"
+          placeholder="Rechercher par type d'huile, véhicule ou date..."
+          [(ngModel)]="searchTerm"
+          class="flex-1 px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none shadow shadow-red-500/25"
+        />
 
-      <!-- Add button -->
-      <button
-        (click)="openCreateModal()"
-        class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 transition whitespace-nowrap"
-      >
-        + Ajouter
-      </button>
+        <!-- Add button -->
+        <button
+          (click)="openCreateModal()"
+          class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 transition whitespace-nowrap"
+        >
+          + Ajouter
+        </button>
+      </div>
     </div>
 
     <!-- Loading state -->
@@ -41,7 +63,12 @@
       <!-- Empty state -->
       <div *ngIf="filteredVidanges.length === 0" class="text-center py-8 text-gray-500 dark:text-gray-400">
         <p class="text-lg">Aucune vidange trouvée.</p>
-        <p class="text-sm mt-2">Commencez par ajouter une vidange.</p>
+        <p class="text-sm mt-2" *ngIf="selectedVehiculeFilter > 0">
+          Ce véhicule n'a pas encore de vidange enregistrée.
+        </p>
+        <p class="text-sm mt-2" *ngIf="selectedVehiculeFilter === 0">
+          Commencez par ajouter une vidange.
+        </p>
       </div>
 
       <!-- Table content -->
@@ -60,17 +87,17 @@
           <tr *ngFor="let vidange of filteredVidanges" class="border-b hover:bg-gray-50 dark:hover:bg-gray-700">
             <td class="px-4 py-3">
               <div class="flex flex-col">
-                <span class="font-medium">{{ getVehiculeLabel(vidange.vehicule) }}</span>
-                <span class="text-xs text-gray-500">ID: {{ vidange.vehicule }}</span>
+                <span class="font-medium text-blue-600 dark:text-blue-400">{{ getVehiculeLabel(vidange.vehicule) }}</span>
               </div>
             </td>
             <td class="px-4 py-3">
-              <div class="flex flex-col">
-                <span class="font-medium">{{ getConducteurLabel(vidange.conducteur) }}</span>
-                <span class="text-xs text-gray-500">ID: {{ vidange.conducteur }}</span>
-              </div>
+              <span class="font-medium">{{ getConducteurLabel(vidange.conducteur) }}</span>
             </td>
-            <td class="px-4 py-3">{{ vidange.type_huile }}</td>
+            <td class="px-4 py-3">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200">
+                {{ vidange.type_huile }}
+              </span>
+            </td>
             <td class="px-4 py-3">{{ vidange.date_vidange }}</td>
             <td class="px-4 py-3">
               <div class="text-xs">

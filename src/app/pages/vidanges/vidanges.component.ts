@@ -53,6 +53,9 @@ export class VidangesComponent implements OnInit, OnDestroy {
   /** 🔍 Terme de recherche entré par l'utilisateur */
   searchTerm: string = '';
   
+  /** 🚗 Filtre par véhicule sélectionné (0 = tous les véhicules) */
+  selectedVehiculeFilter: number = 0;
+  
   // ============================================================
   //  CONTRÔLE DES MODALES
   // ============================================================
@@ -177,21 +180,38 @@ export class VidangesComponent implements OnInit, OnDestroy {
   //  FILTRAGE ET RECHERCHE
   // ============================================================
   /**
-   * Filtre les vidanges en fonction du terme de recherche
-   * Recherche dans: type_huile
-   * @returns Liste filtrée des vidanges
+   * Filtre les vidanges en fonction du terme de recherche et du véhicule sélectionné
+   * Recherche dans: type_huile, immatriculation véhicule, nom conducteur, date
+   * @returns Liste filtrée et triée des vidanges
    */
   get filteredVidanges(): Vidange[] {
-    if (!this.searchTerm || this.searchTerm.trim() === '') {
-      return this.vidanges;
+    let filtered = [...this.vidanges];
+    
+    // Filtre par véhicule sélectionné
+    if (this.selectedVehiculeFilter > 0) {
+      filtered = filtered.filter(v => v.vehicule === this.selectedVehiculeFilter);
     }
     
-    const term = this.searchTerm.toLowerCase();
-    return this.vidanges.filter(v =>
-      (v.type_huile?.toLowerCase().includes(term) || false) ||
-      (v.vehicule?.toString().includes(term) || false) ||
-      (v.date_vidange?.includes(term) || false)
-    );
+    // Filtre par terme de recherche
+    if (this.searchTerm && this.searchTerm.trim() !== '') {
+      const term = this.searchTerm.toLowerCase();
+      filtered = filtered.filter(v =>
+        (v.type_huile?.toLowerCase().includes(term) || false) ||
+        (this.getVehiculeLabel(v.vehicule).toLowerCase().includes(term) || false) ||
+        (this.getConducteurLabel(v.conducteur).toLowerCase().includes(term) || false) ||
+        (v.date_vidange?.includes(term) || false)
+      );
+    }
+    
+    // Tri par véhicule puis par date décroissante (plus récent en premier)
+    return filtered.sort((a, b) => {
+      // D'abord par véhicule
+      if (a.vehicule !== b.vehicule) {
+        return a.vehicule - b.vehicule;
+      }
+      // Puis par date décroissante
+      return new Date(b.date_vidange).getTime() - new Date(a.date_vidange).getTime();
+    });
   }
 
   // ============================================================
@@ -400,17 +420,25 @@ export class VidangesComponent implements OnInit, OnDestroy {
   // ============================================================
   /**
    *  Obtenir le label d'affichage d'un véhicule
-   * Format: "MARQUE - DESIGNATION (TYPE)"
+   * Format: "IMMATRICULATION - MARQUE DESIGNATION"
    * @param vehiculeId ID du véhicule
    * @returns Label formaté du véhicule
    */
   getVehiculeLabel(vehiculeId: number): string {
     const vehicule = this.vehicules.find(v => v.id === vehiculeId);
     if (vehicule) {
-      const carburantLabel = this.getCarburantLabel(vehicule.carburant);
-      return `${vehicule.modele_info || 'Véhicule #' + vehicule.id} (${carburantLabel})`;
+      return `${vehicule.immatriculation} - ${vehicule.modele_info || 'Véhicule'}`;
     }
     return 'Véhicule #' + vehiculeId;
+  }
+  
+  /**
+   * Compte le nombre de vidanges pour un véhicule donné
+   * @param vehiculeId ID du véhicule
+   * @returns Nombre de vidanges
+   */
+  getVidangeCountForVehicule(vehiculeId: number): number {
+    return this.vidanges.filter(v => v.vehicule === vehiculeId).length;
   }
 
   /**
