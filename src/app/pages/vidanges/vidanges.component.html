@@ -174,7 +174,7 @@
         class="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
         [class.border-red-500]="errors['conducteur']"
       >
-        <option [value]="0" disabled>Sélectionnez un conducteur</option>
+        <option [value]="0" disabled>Sélectionnez le conducteur ayant effectué la vidange</option>
         <option *ngFor="let conducteur of conducteurs" [value]="conducteur.id">
           {{ conducteur.prenom }} {{ conducteur.nom }} {{ conducteur.telephone ? '(' + conducteur.telephone + ')' : '' }}
         </option>
@@ -191,7 +191,7 @@
     ></app-form-field>
 
     <app-form-field
-      label="Kilométrage actuel"
+      label="Kilométrage "
       [required]="true"
       type="number"
       [(ngModel)]="formData.kilometrage_vidange"
