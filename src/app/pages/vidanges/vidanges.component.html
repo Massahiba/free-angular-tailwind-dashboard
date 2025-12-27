@@ -1,29 +1,55 @@
 <div class="space-y-6">
   <app-page-breadcrumb pageTitle="Vidanges" />
 
+  <!-- Message de succès -->
+  <div *ngIf="successMessage" class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative dark:bg-green-900 dark:border-green-700 dark:text-green-200" role="alert">
+    <span class="block sm:inline">{{ successMessage }}</span>
+  </div>
+
+  <!-- Message d'erreur -->
+  <div *ngIf="errorMessage" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative dark:bg-red-900 dark:border-red-700 dark:text-red-200" role="alert">
+    <span class="block sm:inline">{{ errorMessage }}</span>
+  </div>
+
   <app-component-card title="Gestion des Vidanges" desc="Suivi des changements d'huile et de maintenance des moteurs.">
     <!-- Search and Add Button -->
-    <div class="flex flex-col sm:flex-row gap-4 mb-6">
+    <div class="flex flex-col lg:flex-row gap-4 mb-6">
+      <!-- Search bar -->
       <input
         type="text"
-        placeholder="Rechercher par type d'huile..."
+        placeholder="Rechercher par type d'huile, véhicule ou date..."
         [(ngModel)]="searchTerm"
         class="flex-1 px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
       />
+
+      <!-- Add button -->
       <button
         (click)="openCreateModal()"
-        class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 transition"
+        class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 transition whitespace-nowrap"
       >
         + Ajouter
       </button>
     </div>
 
+    <!-- Loading state -->
+    <div *ngIf="isLoading" class="flex justify-center items-center py-8">
+      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+    </div>
+
     <!-- Table -->
-    <div class="overflow-x-auto">
-      <table class="w-full text-sm text-gray-700 dark:text-gray-300">
+    <div *ngIf="!isLoading" class="overflow-x-auto">
+      <!-- Empty state -->
+      <div *ngIf="filteredVidanges.length === 0" class="text-center py-8 text-gray-500 dark:text-gray-400">
+        <p class="text-lg">Aucune vidange trouvée.</p>
+        <p class="text-sm mt-2">Commencez par ajouter une vidange.</p>
+      </div>
+
+      <!-- Table content -->
+      <table *ngIf="filteredVidanges.length > 0" class="w-full text-sm text-gray-700 dark:text-gray-300">
         <thead class="bg-gray-100 dark:bg-gray-700 border-b">
           <tr>
-            <th class="px-4 py-3 text-left">Véhicule ID</th>
+            <th class="px-4 py-3 text-left">Véhicule</th>
+            <th class="px-4 py-3 text-left">Conducteur</th>
             <th class="px-4 py-3 text-left">Type Huile</th>
             <th class="px-4 py-3 text-left">Date</th>
             <th class="px-4 py-3 text-left">Kilométrage</th>
@@ -31,11 +57,27 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let vidange of filtered" class="border-b hover:bg-gray-50 dark:hover:bg-gray-700">
-            <td class="px-4 py-3">{{ vidange.vehicule_id }}</td>
+          <tr *ngFor="let vidange of filteredVidanges" class="border-b hover:bg-gray-50 dark:hover:bg-gray-700">
+            <td class="px-4 py-3">
+              <app-badge color="info">
+                ID: {{ vidange.vehicule }}
+              </app-badge>
+            </td>
+            <td class="px-4 py-3">
+              <app-badge color="warning">
+                ID: {{ vidange.conducteur }}
+              </app-badge>
+            </td>
             <td class="px-4 py-3">{{ vidange.type_huile }}</td>
             <td class="px-4 py-3">{{ vidange.date_vidange }}</td>
-            <td class="px-4 py-3">{{ vidange.kilometrage_vidange }} km</td>
+            <td class="px-4 py-3">
+              <div class="text-xs">
+                <div><strong>Actuel:</strong> {{ vidange.kilometrage_vidange }} km</div>
+                <div *ngIf="vidange.kilometrage_prochain" class="text-gray-500">
+                  <strong>Prochain:</strong> {{ vidange.kilometrage_prochain }} km
+                </div>
+              </div>
+            </td>
             <td class="px-4 py-3 text-center space-x-2">
               <button
                 (click)="openEditModal(vidange)"
@@ -61,11 +103,6 @@
         </tbody>
       </table>
     </div>
-
-    <!-- Empty State -->
-    <div *ngIf="filtered.length === 0" class="text-center py-8 text-gray-500 dark:text-gray-400">
-      Aucune vidange trouvée
-    </div>
   </app-component-card>
 </div>
 
@@ -77,21 +114,27 @@
   [isLoading]="isLoading"
   [size]="'md'"
   (close)="closeModal()"
-  (action)="saveData()"
+  (action)="saveVidange()"
 >
   <div class="space-y-4">
     <app-form-field
-      label="Véhicule ID"
+      label="Véhicule"
+      [required]="true"
       type="number"
-      [(ngModel)]="formData.vehicule_id"
+      [(ngModel)]="formData.vehicule"
+      [error]="errors['vehicule']"
       [min]="1"
+      placeholder="ID du véhicule"
     ></app-form-field>
 
     <app-form-field
-      label="Conducteur ID"
+      label="Conducteur"
+      [required]="true"
       type="number"
-      [(ngModel)]="formData.conducteur_id"
+      [(ngModel)]="formData.conducteur"
+      [error]="errors['conducteur']"
       [min]="1"
+      placeholder="ID du conducteur"
     ></app-form-field>
 
     <app-form-field
@@ -104,17 +147,22 @@
 
     <app-form-field
       label="Kilométrage Vidange"
+      [required]="true"
       type="number"
       [(ngModel)]="formData.kilometrage_vidange"
       [error]="errors['kilometrage_vidange']"
       [min]="0"
+      placeholder="Kilométrage au moment de la vidange"
     ></app-form-field>
 
     <app-form-field
-      label="Kilométrage à Effectuer"
+      label="Kilométrage à Effectuer (avant prochaine vidange)"
+      [required]="true"
       type="number"
       [(ngModel)]="formData.kilometrage_a_effectuer"
-      [min]="0"
+      [error]="errors['kilometrage_a_effectuer']"
+      [min]="1"
+      placeholder="ex: 5000"
     ></app-form-field>
 
     <app-form-field
@@ -137,10 +185,11 @@
   [isLoading]="isLoading"
   [size]="'sm'"
   (close)="closeDeleteModal()"
-  (action)="deleteData()"
+  (action)="deleteVidange()"
 >
   <p class="text-gray-600 dark:text-gray-400 mb-4">
-    Êtes-vous sûr de vouloir supprimer cette vidange <strong>({{ selectedVidange?.type_huile }})</strong> ?
+    Êtes-vous sûr de vouloir supprimer cette vidange 
+    <strong *ngIf="selectedVidange">({{ selectedVidange.type_huile }} - {{ selectedVidange.date_vidange }})</strong> ?
   </p>
   <p class="text-sm text-gray-500">Cette action ne peut pas être annulée.</p>
 </app-modal>

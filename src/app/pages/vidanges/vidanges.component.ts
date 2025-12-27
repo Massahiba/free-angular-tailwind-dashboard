@@ -1,136 +1,373 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { VidangeService } from '../../shared/services/vidange.service';
+import { VidangeService, Vidange, VidangePayload } from '../../shared/services/vidange.service';
 import { PageBreadcrumbComponent } from '../../shared/components/common/page-breadcrumb/page-breadcrumb.component';
 import { ComponentCardComponent } from '../../shared/components/common/component-card/component-card.component';
+import { BadgeComponent } from '../../shared/components/ui/badge/badge.component';
 import { ModalComponent } from '../../shared/components/ui/modal/modal.component';
 import { FormFieldComponent } from '../../shared/components/ui/form-field/form-field.component';
-
-interface Vidange {
-  id?: number;
-  vehicule_id: number;
-  conducteur_id: number;
-  date_vidange: string;
-  kilometrage_vidange: number;
-  kilometrage_a_effectuer: number;
-  type_huile: string;
-}
+import { Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 
 @Component({
   selector: 'app-vidanges',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageBreadcrumbComponent, ComponentCardComponent, ModalComponent, FormFieldComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    PageBreadcrumbComponent,
+    ComponentCardComponent,
+    BadgeComponent,
+    ModalComponent,
+    FormFieldComponent
+  ],
   templateUrl: './vidanges.component.html',
   styles: ``
 })
-export class VidangesComponent implements OnInit {
+export class VidangesComponent implements OnInit, OnDestroy {
 
+  // ============================================================
+  //  ÉTAT DES DONNÉES
+  // ============================================================
+  /** 📋 Liste complète des vidanges chargées de l'API */
   vidanges: Vidange[] = [];
-  searchTerm: string = '';
+  
+  /** ⏳ Indicateur de chargement (pour afficher un spinner) */
   isLoading: boolean = false;
+  
+  /** ❌ Message d'erreur global */
+  errorMessage: string = '';
 
+  /** ✅ Message de succès */
+  successMessage: string = '';
+  
+  /** 🔍 Terme de recherche entré par l'utilisateur */
+  searchTerm: string = '';
+  
+  // ============================================================
+  //  CONTRÔLE DES MODALES
+  // ============================================================
+  /** 🪟 Affiche/cache la modale de création/édition */
   showModal: boolean = false;
+  
+  /** 🪟 Affiche/cache la modale de confirmation de suppression */
   showDeleteModal: boolean = false;
+  
+  /** ✏️ Flag pour savoir si on est en mode édition ou création */
   isEditMode: boolean = false;
+  
+  /** 🎯 La vidange actuellement sélectionnée (pour édition/suppression) */
   selectedVidange: Vidange | null = null;
-
-  formData: Vidange = {
-    vehicule_id: 1,
-    conducteur_id: 1,
+  
+  // ============================================================
+  //  DONNÉES DU FORMULAIRE
+  // ============================================================
+  /** 📝 Objet formulaire - contient les données saisies par l'utilisateur */
+  formData: Partial<VidangePayload> = {
+    vehicule: 0,
+    conducteur: 0,
     date_vidange: '',
     kilometrage_vidange: 0,
     kilometrage_a_effectuer: 5000,
     type_huile: ''
   };
-
+  
+  // ============================================================
+  //  GESTION DES ERREURS
+  // ============================================================
+  /** 🚨 Dictionnaire stockant les messages d'erreur par champ */
   errors: { [key: string]: string } = {};
+
+  // ============================================================
+  //  UNSUBSCRIBE MANAGEMENT
+  // ============================================================
+  /** 🔌 Subject pour gérer les unsubscribe de manière centralisée */
+  private destroy$ = new Subject<void>();
 
   constructor(private vidangeService: VidangeService) {}
 
   ngOnInit() {
-    this.loadData();
+    // 🚀 Au chargement du composant, charger la liste des vidanges
+    this.loadVidanges();
   }
 
-  loadData() {
+  ngOnDestroy() {
+    // 🧹 Nettoyer tous les subscriptions
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  // ============================================================
+  //  CHARGEMENT DES DONNÉES
+  // ============================================================
+  /**
+   * 📡 Charge toutes les vidanges depuis l'API Django
+   * Utilise des Observables avec RxJS
+   */
+  loadVidanges() {
     this.isLoading = true;
-    this.vidanges = this.vidangeService.getAll();
-    this.isLoading = false;
+    this.errorMessage = '';
+
+    this.vidangeService.getVidanges()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (data) => {
+          console.log('✅ Données reçues de l\'API:', data);
+          
+          // Vérifier que data est bien un tableau
+          if (Array.isArray(data)) {
+            this.vidanges = data;
+          } else {
+            console.error('❌ Les données reçues ne sont pas un tableau:', data);
+            this.vidanges = [];
+            this.errorMessage = 'Format de données invalide';
+          }
+          
+          this.isLoading = false;
+          console.log('📊 Vidanges chargées:', this.vidanges.length, 'vidanges');
+        },
+        error: (error) => {
+          console.error('❌ Erreur lors du chargement:', error);
+          this.errorMessage = 'Impossible de charger les vidanges.';
+          this.vidanges = []; // S'assurer que c'est un tableau vide
+          this.isLoading = false;
+        }
+      });
   }
 
-  get filtered() {
-    if (!this.searchTerm) return this.vidanges;
+  // ============================================================
+  //  FILTRAGE ET RECHERCHE
+  // ============================================================
+  /**
+   * 🔍 Filtre les vidanges en fonction du terme de recherche
+   * Recherche dans: type_huile
+   * @returns Liste filtrée des vidanges
+   */
+  get filteredVidanges(): Vidange[] {
+    if (!this.searchTerm || this.searchTerm.trim() === '') {
+      return this.vidanges;
+    }
+    
+    const term = this.searchTerm.toLowerCase();
     return this.vidanges.filter(v =>
-      v.type_huile.toLowerCase().includes(this.searchTerm.toLowerCase())
+      (v.type_huile?.toLowerCase().includes(term) || false) ||
+      (v.vehicule?.toString().includes(term) || false) ||
+      (v.date_vidange?.includes(term) || false)
     );
   }
 
+  // ============================================================
+  //  GESTION DES MODALES
+  // ============================================================
+  /**
+   * ➕ Ouvre la modale de création d'une nouvelle vidange
+   */
   openCreateModal() {
     this.isEditMode = false;
+    this.selectedVidange = null;
     this.resetForm();
+    this.errors = {};
     this.showModal = true;
   }
 
+  /**
+   * ✏️ Ouvre la modale d'édition d'une vidange existante
+   * @param vidange La vidange à éditer
+   */
   openEditModal(vidange: Vidange) {
     this.isEditMode = true;
     this.selectedVidange = vidange;
-    this.formData = { ...vidange };
+    this.formData = {
+      vehicule: vidange.vehicule,
+      conducteur: vidange.conducteur,
+      date_vidange: vidange.date_vidange,
+      kilometrage_vidange: vidange.kilometrage_vidange,
+      kilometrage_a_effectuer: vidange.kilometrage_a_effectuer,
+      type_huile: vidange.type_huile
+    };
+    this.errors = {};
     this.showModal = true;
   }
 
-  validateForm(): boolean {
+  /**
+   * ❌ Ferme la modale de création/édition et réinitialise le formulaire
+   */
+  closeModal() {
+    this.showModal = false;
+    this.resetForm();
     this.errors = {};
-    if (!this.formData.date_vidange) this.errors['date_vidange'] = 'Date requise';
-    if (this.formData.kilometrage_vidange < 0) this.errors['kilometrage_vidange'] = 'Kilométrage invalide';
-    if (!this.formData.type_huile.trim()) this.errors['type_huile'] = 'Type d\'huile requis';
-    return Object.keys(this.errors).length === 0;
   }
 
-  saveData() {
-    if (!this.validateForm()) return;
-
-    if (this.isEditMode && this.selectedVidange?.id) {
-      this.vidangeService.update(this.selectedVidange.id, this.formData);
-      this.vidanges = this.vidanges.map(v =>
-        v.id === this.selectedVidange?.id ? { ...this.formData, id: v.id } : v
-      );
-      alert('Vidange modifiée avec succès!');
-    } else {
-      this.vidangeService.create(this.formData);
-      this.vidanges.push({ ...this.formData, id: Math.max(...this.vidanges.map(v => v.id || 0), 0) + 1 });
-      alert('Vidange créée avec succès!');
-    }
-    this.closeModal();
-  }
-
+  /**
+   * 🗑️ Ouvre la modale de confirmation avant suppression
+   * @param vidange La vidange à supprimer
+   */
   openDeleteModal(vidange: Vidange) {
     this.selectedVidange = vidange;
     this.showDeleteModal = true;
   }
 
-  deleteData() {
-    if (this.selectedVidange?.id) {
-      this.vidangeService.delete(this.selectedVidange.id);
-      this.vidanges = this.vidanges.filter(v => v.id !== this.selectedVidange?.id);
-      alert('Vidange supprimée avec succès!');
-      this.closeDeleteModal();
-    }
-  }
-
-  closeModal() {
-    this.showModal = false;
-    this.resetForm();
-  }
-
+  /**
+   * ❌ Ferme la modale de suppression
+   */
   closeDeleteModal() {
     this.showDeleteModal = false;
     this.selectedVidange = null;
   }
 
+  // ============================================================
+  //  VALIDATION DU FORMULAIRE
+  // ============================================================
+  /**
+   * ✅ Valide tous les champs du formulaire
+   * Vérifie: vehicule, conducteur, date_vidange, kilometrage_vidange, type_huile
+   * @returns true si valide, false sinon
+   */
+  validateForm(): boolean {
+    this.errors = {};
+    
+    // Validation du véhicule
+    if (!this.formData.vehicule || this.formData.vehicule <= 0) {
+      this.errors['vehicule'] = 'Le véhicule est requis';
+    }
+    
+    // Validation du conducteur
+    if (!this.formData.conducteur || this.formData.conducteur <= 0) {
+      this.errors['conducteur'] = 'Le conducteur est requis';
+    }
+    
+    // Validation de la date de vidange
+    if (!this.formData.date_vidange?.trim()) {
+      this.errors['date_vidange'] = 'La date de vidange est requise';
+    }
+    
+    // Validation du kilométrage de vidange
+    if (this.formData.kilometrage_vidange === undefined || this.formData.kilometrage_vidange < 0) {
+      this.errors['kilometrage_vidange'] = 'Le kilométrage de vidange est requis et doit être positif';
+    }
+    
+    // Validation du kilométrage à effectuer
+    if (this.formData.kilometrage_a_effectuer === undefined || this.formData.kilometrage_a_effectuer <= 0) {
+      this.errors['kilometrage_a_effectuer'] = 'Le kilométrage à effectuer doit être supérieur à 0';
+    }
+    
+    // Validation du type d'huile
+    if (!this.formData.type_huile?.trim()) {
+      this.errors['type_huile'] = 'Le type d\'huile est requis';
+    }
+    
+    return Object.keys(this.errors).length === 0;
+  }
+
+  // ============================================================
+  //  OPÉRATIONS CRUD
+  // ============================================================
+  /**
+   * 💾 Sauvegarde une vidange (création ou édition)
+   * - En CRÉATION: envoie POST à l'API Django
+   * - En ÉDITION: envoie PUT à l'API Django
+   */
+  saveVidange() {
+    // Validation obligatoire
+    if (!this.validateForm()) {
+      return;
+    }
+
+    this.isLoading = true;
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    if (this.isEditMode && this.selectedVidange?.id) {
+      // ✏️ MODE ÉDITION - PUT request
+      this.vidangeService.updateVidange(this.selectedVidange.id, this.formData as VidangePayload)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (updatedVidange) => {
+            // Mettre à jour la liste locale
+            const index = this.vidanges.findIndex(v => v.id === updatedVidange.id);
+            if (index !== -1) {
+              this.vidanges[index] = updatedVidange;
+            }
+            this.successMessage = '✅ Vidange modifiée avec succès!';
+            this.isLoading = false;
+            this.closeModal();
+            // Masquer le message après 3 secondes
+            setTimeout(() => { this.successMessage = ''; }, 3000);
+            console.log('✅ Vidange mise à jour:', updatedVidange);
+          },
+          error: (error) => {
+            console.error('❌ Erreur lors de la modification:', error);
+            this.errorMessage = '❌ Erreur lors de la modification de la vidange';
+            this.isLoading = false;
+          }
+        });
+    } else {
+      // ➕ MODE CRÉATION - POST request
+      this.vidangeService.createVidange(this.formData as VidangePayload)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (newVidange) => {
+            // Ajouter à la liste locale
+            this.vidanges.push(newVidange);
+            this.successMessage = '✅ Vidange créée avec succès!';
+            this.isLoading = false;
+            this.closeModal();
+            // Masquer le message après 3 secondes
+            setTimeout(() => { this.successMessage = ''; }, 3000);
+            console.log('✅ Vidange créée:', newVidange);
+          },
+          error: (error) => {
+            console.error('❌ Erreur lors de la création:', error);
+            this.errorMessage = '❌ Erreur lors de la création de la vidange';
+            this.isLoading = false;
+          }
+        });
+    }
+  }
+
+  /**
+   * 🗑️ Supprime une vidange de la liste
+   * Confirmation requise via modale
+   */
+  deleteVidange() {
+    if (this.selectedVidange?.id) {
+      this.isLoading = true;
+      this.errorMessage = '';
+      this.successMessage = '';
+
+      this.vidangeService.deleteVidange(this.selectedVidange.id)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: () => {
+            // Retirer de la liste locale
+            this.vidanges = this.vidanges.filter(v => v.id !== this.selectedVidange?.id);
+            this.successMessage = '✅ Vidange supprimée avec succès!';
+            this.isLoading = false;
+            this.closeDeleteModal();
+            // Masquer le message après 3 secondes
+            setTimeout(() => { this.successMessage = ''; }, 3000);
+            console.log('✅ Vidange supprimée');
+          },
+          error: (error) => {
+            console.error('❌ Erreur lors de la suppression:', error);
+            this.errorMessage = '❌ Erreur lors de la suppression de la vidange';
+            this.isLoading = false;
+          }
+        });
+    }
+  }
+
+  // ============================================================
+  //  UTILITAIRES
+  // ============================================================
+  /**
+   * 🔄 Réinitialise le formulaire à ses valeurs par défaut
+   */
   private resetForm() {
     this.formData = {
-      vehicule_id: 1,
-      conducteur_id: 1,
+      vehicule: 0,
+      conducteur: 0,
       date_vidange: '',
       kilometrage_vidange: 0,
       kilometrage_a_effectuer: 5000,
