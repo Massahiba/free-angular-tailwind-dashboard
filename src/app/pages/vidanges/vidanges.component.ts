@@ -198,7 +198,7 @@ export class VidangesComponent implements OnInit, OnDestroy {
       const term = this.searchTerm.toLowerCase();
       filtered = filtered.filter(v =>
         (v.type_huile?.toLowerCase().includes(term) || false) ||
-        (this.getVehiculeLabel(v.vehicule).toLowerCase().includes(term) || false) ||
+        // (this.getVehiculeLabel(v.vehicule).toLowerCase().includes(term) || false) || // Désactivé: redondant avec le filtre select véhicule
         (this.getConducteurLabel(v.conducteur).toLowerCase().includes(term) || false) ||
         (v.date_vidange?.includes(term) || false)
       );
