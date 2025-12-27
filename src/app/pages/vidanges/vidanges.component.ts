@@ -297,11 +297,32 @@ export class VidangesComponent implements OnInit, OnDestroy {
     // Validation de la date de vidange
     if (!this.formData.date_vidange?.trim()) {
       this.errors['date_vidange'] = 'La date de vidange est requise';
+    } else if (!this.isEditMode && this.formData.vehicule) {
+      // Vérifier que la date n'est pas antérieure à la dernière vidange
+      const vehiculeId = Number(this.formData.vehicule);
+      const derniereVidange = this.getDerniereVidange(vehiculeId);
+      if (derniereVidange) {
+        const dateNouvelle = new Date(this.formData.date_vidange);
+        const dateDerniere = new Date(derniereVidange.date_vidange);
+        if (dateNouvelle < dateDerniere) {
+          this.errors['date_vidange'] = `La date ne peut pas être antérieure à la dernière vidange (${derniereVidange.date_vidange})`;
+        }
+      }
     }
     
     // Validation du kilométrage de vidange
     if (this.formData.kilometrage_vidange === undefined || this.formData.kilometrage_vidange < 0) {
       this.errors['kilometrage_vidange'] = 'Le kilométrage de vidange est requis et doit être positif';
+    } else if (!this.isEditMode && this.formData.vehicule) {
+      // Vérifier uniquement en mode création (pas en édition)
+      const vehiculeId = Number(this.formData.vehicule);
+      const derniereVidange = this.getDerniereVidange(vehiculeId);
+      if (derniereVidange) {
+        const kmProchain = this.getKilometrageProchain(derniereVidange);
+        if (this.formData.kilometrage_vidange < kmProchain) {
+          this.errors['kilometrage_vidange'] = `Le kilométrage doit atteindre au moins ${kmProchain} km (kilométrage prévu pour la prochaine vidange)`;
+        }
+      }
     }
     
     // Validation du kilométrage à effectuer
@@ -465,9 +486,41 @@ export class VidangesComponent implements OnInit, OnDestroy {
    */
   get selectedVehicule(): Vehicule | null {
     if (this.formData.vehicule) {
-      return this.vehicules.find(v => v.id === this.formData.vehicule) || null;
+      const vehiculeId = Number(this.formData.vehicule);
+      return this.vehicules.find(v => v.id === vehiculeId) || null;
     }
     return null;
+  }
+
+  /**
+   * Obtient la dernière vidange effectuée pour un véhicule donné
+   * @param vehiculeId ID du véhicule
+   * @returns La dernière vidange ou null
+   */
+  getDerniereVidange(vehiculeId: number): Vidange | null {
+    const numVehiculeId = Number(vehiculeId);
+    if (!numVehiculeId || numVehiculeId === 0) {
+      return null;
+    }
+    
+    const vidangesVehicule = this.vidanges
+      .filter(v => v.vehicule === numVehiculeId)
+      .sort((a, b) => new Date(b.date_vidange).getTime() - new Date(a.date_vidange).getTime());
+    
+    console.log('Vidanges pour vehicule', numVehiculeId, ':', vidangesVehicule);
+    const derniere = vidangesVehicule.length > 0 ? vidangesVehicule[0] : null;
+    console.log('Derniere vidange:', derniere);
+    
+    return derniere;
+  }
+
+  /**
+   * Calcule le kilométrage prochain pour une vidange
+   * @param vidange La vidange
+   * @returns Le kilométrage prochain calculé
+   */
+  getKilometrageProchain(vidange: Vidange): number {
+    return vidange.kilometrage_prochain || (vidange.kilometrage_vidange + vidange.kilometrage_a_effectuer);
   }
 
   /**
