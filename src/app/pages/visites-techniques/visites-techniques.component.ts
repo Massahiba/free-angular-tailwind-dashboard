@@ -1,147 +1,541 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { VisiteTechniqueService } from '../../shared/services/visite-technique.service';
+import { VisiteTechniqueService, VisiteTechnique, VisiteTechniquePayload } from '../../shared/services/visite-technique.service';
+import { VehiculeService, Vehicule } from '../../shared/services/vehicule.service';
+import { ConducteurService, Conducteur } from '../../shared/services/conducteur.service';
 import { PageBreadcrumbComponent } from '../../shared/components/common/page-breadcrumb/page-breadcrumb.component';
 import { ComponentCardComponent } from '../../shared/components/common/component-card/component-card.component';
 import { BadgeComponent } from '../../shared/components/ui/badge/badge.component';
 import { ModalComponent } from '../../shared/components/ui/modal/modal.component';
 import { FormFieldComponent } from '../../shared/components/ui/form-field/form-field.component';
-
-interface VisiteTechnique {
-  id?: number;
-  vehicule_id: number;
-  conducteur_id: number;
-  date_visite: string;
-  observation: string;
-  statut?: 'conforme' | 'non_conforme' | 'a_revoir';
-}
+import { Subject, forkJoin } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 
 @Component({
   selector: 'app-visites-techniques',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageBreadcrumbComponent, ComponentCardComponent, BadgeComponent, ModalComponent, FormFieldComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    PageBreadcrumbComponent,
+    //BadgeComponent,
+    ComponentCardComponent,
+    ModalComponent,
+    FormFieldComponent
+  ],
   templateUrl: './visites-techniques.component.html',
   styles: ``
 })
-export class VisistesTechniquesComponent implements OnInit {
+export class VisistesTechniquesComponent implements OnInit, OnDestroy {
 
+  // ============================================================
+  //  ÉTAT DES DONNÉES
+  // ============================================================
+  /** Liste complète des visites techniques chargées de l'API */
   visites: VisiteTechnique[] = [];
-  searchTerm: string = '';
+  
+  /**  Liste des véhicules disponibles */
+  vehicules: Vehicule[] = [];
+  
+  /**  Liste des conducteurs disponibles */
+  conducteurs: Conducteur[] = [];
+  
+  /**  Indicateur de chargement (pour afficher un spinner) */
   isLoading: boolean = false;
+  
+  /**  Message d'erreur global */
+  errorMessage: string = '';
 
+  /**  Message de succès */
+  successMessage: string = '';
+  
+  /**  Terme de recherche entré par l'utilisateur */
+  searchTerm: string = '';
+  
+  /**  Filtre par véhicule sélectionné (0 = tous les véhicules) */
+  selectedVehiculeFilter: number = 0;
+  
+  // ============================================================
+  //  CONTRÔLE DES MODALES
+  // ============================================================
+  /**  Affiche/cache la modale de création/édition */
   showModal: boolean = false;
+  
+  /** Affiche/cache la modale de confirmation de suppression */
   showDeleteModal: boolean = false;
+  
+  /**  Flag pour savoir si on est en mode édition ou création */
   isEditMode: boolean = false;
+  
+  /**  La visite actuellement sélectionnée (pour édition/suppression) */
   selectedVisite: VisiteTechnique | null = null;
-
-  formData: VisiteTechnique = {
-    vehicule_id: 1,
-    conducteur_id: 1,
+  
+  // ============================================================
+  //  DONNÉES DU FORMULAIRE
+  // ============================================================
+  /**  Objet formulaire - contient les données saisies par l'utilisateur */
+  formData: Partial<VisiteTechniquePayload> = {
+    vehicule: 0,
+    conducteur: 0,
     date_visite: '',
-    observation: '',
-    statut: 'conforme'
+    observation: ''
   };
-
+  
+  // ============================================================
+  //  GESTION DES ERREURS
+  // ============================================================
+  /**  Dictionnaire stockant les messages d'erreur par champ */
   errors: { [key: string]: string } = {};
 
-  constructor(private visiteService: VisiteTechniqueService) {}
+  // ============================================================
+  //  UNSUBSCRIBE MANAGEMENT
+  // ============================================================
+  /**  Subject pour gérer les unsubscribe de manière centralisée */
+  private destroy$ = new Subject<void>();
+
+  constructor(
+    private visiteService: VisiteTechniqueService,
+    private vehiculeService: VehiculeService,
+    private conducteurService: ConducteurService
+  ) {}
 
   ngOnInit() {
-    this.loadData();
+    //  Au chargement du composant, charger la liste des visites et les données de référence
+    this.loadVisites();
+    this.loadVehiculesEtConducteurs();
   }
 
-  loadData() {
+  ngOnDestroy() {
+    //  Nettoyer tous les subscriptions
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  // ============================================================
+  //  CHARGEMENT DES DONNÉES
+  // ============================================================
+  /**
+   *  Charge les véhicules et conducteurs en parallèle
+   * Utilise forkJoin pour charger les deux listes simultanément
+   */
+  loadVehiculesEtConducteurs() {
+    forkJoin({
+      vehicules: this.vehiculeService.getAll(),
+      conducteurs: this.conducteurService.getAll()
+    })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (data) => {
+          this.vehicules = data.vehicules;
+          this.conducteurs = data.conducteurs;
+          console.log(' Véhicules chargés:', this.vehicules.length);
+          console.log(' Conducteurs chargés:', this.conducteurs.length);
+        },
+        error: (error) => {
+          console.error(' Erreur lors du chargement des données de référence:', error);
+          this.errorMessage = 'Impossible de charger les véhicules et conducteurs.';
+        }
+      });
+  }
+
+  /**
+   *  Charge toutes les visites techniques depuis l'API Django
+   * Utilise des Observables avec RxJS
+   */
+  loadVisites() {
     this.isLoading = true;
-    this.visites = this.visiteService.getAll();
-    this.isLoading = false;
+    this.errorMessage = '';
+
+    this.visiteService.getVisitesTechniques()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (data) => {
+          console.log(' Données reçues de l\'API:', data);
+          
+          // Vérifier que data est bien un tableau
+          if (Array.isArray(data)) {
+            this.visites = data;
+          } else {
+            console.error(' Les données reçues ne sont pas un tableau:', data);
+            this.visites = [];
+            this.errorMessage = 'Format de données invalide';
+          }
+          
+          this.isLoading = false;
+          console.log(' Visites techniques chargées:', this.visites.length, 'visites');
+        },
+        error: (error) => {
+          console.error(' Erreur lors du chargement:', error);
+          this.errorMessage = 'Impossible de charger les visites techniques.';
+          this.visites = []; // S'assurer que c'est un tableau vide
+          this.isLoading = false;
+        }
+      });
   }
 
-  get filtered() {
-    if (!this.searchTerm) return this.visites;
-    return this.visites.filter(v =>
-      v.observation.toLowerCase().includes(this.searchTerm.toLowerCase())
-    );
+  // ============================================================
+  //  FILTRAGE ET RECHERCHE
+  // ============================================================
+  /**
+   * Filtre les visites en fonction du terme de recherche et du véhicule sélectionné
+   * Recherche dans: observation, immatriculation véhicule, nom conducteur, date
+   * @returns Liste filtrée et triée des visites
+   */
+  get filteredVisites(): VisiteTechnique[] {
+    let filtered = [...this.visites];
+    
+    // Filtre par véhicule sélectionné
+    const vehiculeFilterId = Number(this.selectedVehiculeFilter);
+    if (vehiculeFilterId > 0) {
+      filtered = filtered.filter(v => v.vehicule === vehiculeFilterId);
+    }
+    
+    // Filtre par terme de recherche
+    if (this.searchTerm && this.searchTerm.trim() !== '') {
+      const term = this.searchTerm.toLowerCase();
+      filtered = filtered.filter(v =>
+        // Recherche uniquement dans les champs pertinents (pas dans observation)
+        (this.getConducteurLabel(v.conducteur).toLowerCase().includes(term) || false) ||
+        (v.date_visite?.includes(term) || false)
+      );
+    }
+    
+    // Tri par véhicule puis par date décroissante (plus récent en premier)
+    return filtered.sort((a, b) => {
+      // D'abord par véhicule
+      if (a.vehicule !== b.vehicule) {
+        return a.vehicule - b.vehicule;
+      }
+      // Puis par date décroissante
+      return new Date(b.date_visite).getTime() - new Date(a.date_visite).getTime();
+    });
   }
 
+  // ============================================================
+  //  GESTION DES MODALES
+  // ============================================================
+  /**
+   *  Ouvre la modale de création d'une nouvelle visite
+   */
   openCreateModal() {
     this.isEditMode = false;
+    this.selectedVisite = null;
     this.resetForm();
+    this.errors = {};
     this.showModal = true;
   }
 
+  /**
+   *  Ouvre la modale d'édition d'une visite existante
+   * @param visite La visite à éditer
+   */
   openEditModal(visite: VisiteTechnique) {
     this.isEditMode = true;
     this.selectedVisite = visite;
-    this.formData = { ...visite };
+    this.formData = {
+      vehicule: visite.vehicule,
+      conducteur: visite.conducteur,
+      date_visite: visite.date_visite,
+      observation: visite.observation
+    };
+    this.errors = {};
     this.showModal = true;
   }
 
-  validateForm(): boolean {
+  /**
+   *  Ferme la modale de création/édition et réinitialise le formulaire
+   */
+  closeModal() {
+    this.showModal = false;
+    this.resetForm();
     this.errors = {};
-    if (!this.formData.date_visite) this.errors['date_visite'] = 'Date requise';
-    if (!this.formData.observation.trim()) this.errors['observation'] = 'Observation requise';
-    return Object.keys(this.errors).length === 0;
   }
 
-  saveData() {
-    if (!this.validateForm()) return;
-
-    if (this.isEditMode && this.selectedVisite?.id) {
-      this.visiteService.update(this.selectedVisite.id, this.formData);
-      this.visites = this.visites.map(v =>
-        v.id === this.selectedVisite?.id ? { ...this.formData, id: v.id } : v
-      );
-      alert('Visite technique modifiée avec succès!');
-    } else {
-      this.visiteService.create(this.formData);
-      this.visites.push({ ...this.formData, id: Math.max(...this.visites.map(v => v.id || 0), 0) + 1 });
-      alert('Visite technique créée avec succès!');
-    }
-    this.closeModal();
-  }
-
+  /**
+   *  Ouvre la modale de confirmation avant suppression
+   * @param visite La visite à supprimer
+   */
   openDeleteModal(visite: VisiteTechnique) {
     this.selectedVisite = visite;
     this.showDeleteModal = true;
   }
 
-  deleteData() {
-    if (this.selectedVisite?.id) {
-      this.visiteService.delete(this.selectedVisite.id);
-      this.visites = this.visites.filter(v => v.id !== this.selectedVisite?.id);
-      alert('Visite technique supprimée avec succès!');
-      this.closeDeleteModal();
-    }
-  }
-
-  closeModal() {
-    this.showModal = false;
-    this.resetForm();
-  }
-
+  /**
+   *  Ferme la modale de suppression
+   */
   closeDeleteModal() {
     this.showDeleteModal = false;
     this.selectedVisite = null;
   }
 
+  // ============================================================
+  //  VALIDATION DU FORMULAIRE
+  // ============================================================
+  /**
+   *  Valide tous les champs du formulaire
+   * Vérifie: vehicule, conducteur, date_visite, observation
+   * @returns true si valide, false sinon
+   */
+  validateForm(): boolean {
+    this.errors = {};
+    
+    // Validation du véhicule
+    if (!this.formData.vehicule || this.formData.vehicule <= 0) {
+      this.errors['vehicule'] = 'Le véhicule est requis';
+    }
+    
+    // Validation du conducteur
+    if (!this.formData.conducteur || this.formData.conducteur <= 0) {
+      this.errors['conducteur'] = 'Le conducteur est requis';
+    }
+    
+    // Validation de la date de visite
+    if (!this.formData.date_visite?.trim()) {
+      this.errors['date_visite'] = 'La date de visite est requise';
+    } else if (!this.isEditMode && this.formData.vehicule) {
+      // Vérifier qu'il n'existe pas déjà une visite pour ce véhicule cette année
+      const vehiculeId = Number(this.formData.vehicule);
+      if (this.hasVisiteThisYear(vehiculeId, this.formData.date_visite)) {
+        const annee = new Date(this.formData.date_visite).getFullYear();
+        this.errors['date_visite'] = `Une visite technique existe déjà pour ce véhicule en ${annee}. Les visites se font une fois par an.`;
+      }
+    }
+    
+    // Validation de l'observation (optionnelle mais recommandée)
+    if (!this.formData.observation?.trim()) {
+      this.errors['observation'] = 'Une observation est recommandée';
+    }
+    
+    return Object.keys(this.errors).length === 0;
+  }
+
+  // ============================================================
+  //  OPÉRATIONS CRUD
+  // ============================================================
+  /**
+   *  Sauvegarde une visite technique (création ou édition)
+   * - En CRÉATION: envoie POST à l'API Django
+   * - En ÉDITION: envoie PUT à l'API Django
+   */
+  saveVisite() {
+    // Validation obligatoire
+    if (!this.validateForm()) {
+      console.log(' Validation échouée, erreurs:', this.errors);
+      return;
+    }
+
+    console.log('=== DEBUT SAVE VISITE TECHNIQUE ===');
+    console.log('isEditMode:', this.isEditMode);
+    console.log('Données formulaire:', this.formData);
+
+    this.isLoading = true;
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    if (this.isEditMode && this.selectedVisite?.id) {
+      //  MODE ÉDITION - PUT request
+      const payload: VisiteTechniquePayload = this.formData as VisiteTechniquePayload;
+      
+      console.log(' Payload modification envoyé au backend:', payload);
+      
+      this.visiteService.updateVisiteTechnique(this.selectedVisite.id, payload)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (updatedVisite) => {
+            // Mettre à jour la liste locale
+            const index = this.visites.findIndex(v => v.id === updatedVisite.id);
+            if (index !== -1) {
+              this.visites[index] = updatedVisite;
+            }
+            this.successMessage = ' Visite technique modifiée avec succès!';
+            this.isLoading = false;
+            this.closeModal();
+            // Masquer le message après 3 secondes
+            setTimeout(() => { this.successMessage = ''; }, 3000);
+            console.log(' Visite mise à jour:', updatedVisite);
+          },
+          error: (error) => {
+            console.error(' Erreur lors de la modification:', error);
+            if (error.error && typeof error.error === 'object') {
+              console.error('Details erreur:', error.error);
+              const errorMessages = Object.entries(error.error)
+                .map(([key, value]: [string, any]) => key + ': ' + value)
+                .join(', ');
+              this.errorMessage = 'Erreur: ' + errorMessages;
+            } else {
+              this.errorMessage = 'Erreur lors de la modification de la visite';
+            }
+            this.isLoading = false;
+          }
+        });
+    } else {
+      // ➕ MODE CRÉATION - POST request
+      const payload: VisiteTechniquePayload = this.formData as VisiteTechniquePayload;
+      
+      console.log(' Payload envoyé au backend:', payload);
+      
+      this.visiteService.createVisiteTechnique(payload)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (newVisite) => {
+            // Ajouter à la liste locale
+            this.visites.push(newVisite);
+            this.successMessage = ' Visite technique créée avec succès!';
+            this.isLoading = false;
+            this.closeModal();
+            // Masquer le message après 3 secondes
+            setTimeout(() => { this.successMessage = ''; }, 3000);
+            console.log(' Visite créée:', newVisite);
+          },
+          error: (error) => {
+            console.error(' Erreur lors de la création:', error);
+            if (error.error && typeof error.error === 'object') {
+              console.error('Details erreur:', error.error);
+              const errorMessages = Object.entries(error.error)
+                .map(([key, value]: [string, any]) => key + ': ' + value)
+                .join(', ');
+              this.errorMessage = 'Erreur: ' + errorMessages;
+            } else {
+              this.errorMessage = 'Erreur lors de la création de la visite';
+            }
+            this.isLoading = false;
+          }
+        });
+    }
+  }
+
+  /**
+   *  Supprime une visite technique de la liste
+   * Confirmation requise via modale
+   */
+  deleteVisite() {
+    if (this.selectedVisite?.id) {
+      this.isLoading = true;
+      this.errorMessage = '';
+      this.successMessage = '';
+
+      this.visiteService.deleteVisiteTechnique(this.selectedVisite.id)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: () => {
+            // Retirer de la liste locale
+            this.visites = this.visites.filter(v => v.id !== this.selectedVisite?.id);
+            this.successMessage = ' Visite technique supprimée avec succès!';
+            this.isLoading = false;
+            this.closeDeleteModal();
+            // Masquer le message après 3 secondes
+            setTimeout(() => { this.successMessage = ''; }, 3000);
+            console.log(' Visite supprimée');
+          },
+          error: (error) => {
+            console.error(' Erreur lors de la suppression:', error);
+            this.errorMessage = 'Erreur lors de la suppression de la visite';
+            this.isLoading = false;
+          }
+        });
+    }
+  }
+
+  // ============================================================
+  //  UTILITAIRES
+  // ============================================================
+  /**
+   *  Obtenir le label d'affichage d'un véhicule
+   * Format: "IMMATRICULATION - MARQUE DESIGNATION"
+   * @param vehiculeId ID du véhicule
+   * @returns Label formaté du véhicule
+   */
+  getVehiculeLabel(vehiculeId: number): string {
+    const vehicule = this.vehicules.find(v => v.id === vehiculeId);
+    if (vehicule) {
+      return `${vehicule.immatriculation} - ${vehicule.modele_info || 'Véhicule'}`;
+    }
+    return 'Véhicule #' + vehiculeId;
+  }
+  
+  /**
+   *  Compte le nombre de visites pour un véhicule donné
+   * @param vehiculeId ID du véhicule
+   * @returns Nombre de visites
+   */
+  getVisiteCountForVehicule(vehiculeId: number): number {
+    return this.visites.filter(v => v.vehicule === vehiculeId).length;
+  }
+  /**
+   * 🔍 Obtient la dernière visite technique pour un véhicule donné
+   * @param vehiculeId ID du véhicule
+   * @returns La dernière visite ou null
+   */
+  getDerniereVisite(vehiculeId: number): VisiteTechnique | null {
+    const visitesVehicule = this.visites
+      .filter(v => v.vehicule === vehiculeId)
+      .sort((a, b) => new Date(b.date_visite).getTime() - new Date(a.date_visite).getTime());
+    
+    return visitesVehicule.length > 0 ? visitesVehicule[0] : null;
+  }
+
+  /**
+   * Calcule la date de la prochaine visite technique (date + 1 an)
+   * @param visite La visite technique actuelle
+   * @returns Date de la prochaine visite au format YYYY-MM-DD
+   */
+  getDateProchaineVisite(visite: VisiteTechnique): string {
+    const dateVisite = new Date(visite.date_visite);
+    dateVisite.setFullYear(dateVisite.getFullYear() + 1);
+    return dateVisite.toISOString().split('T')[0];
+  }
+
+  /**
+   * Vérifie si une visite existe déjà pour ce véhicule dans l'année donnée
+   * @param vehiculeId ID du véhicule
+   * @param dateVisite Date de la visite à vérifier
+   * @returns true si une visite existe déjà cette année
+   */
+  hasVisiteThisYear(vehiculeId: number, dateVisite: string): boolean {
+    const annee = new Date(dateVisite).getFullYear();
+    return this.visites.some(v => {
+      if (v.vehicule !== vehiculeId) return false;
+      // En mode édition, ignorer la visite en cours de modification
+      if (this.isEditMode && this.selectedVisite?.id === v.id) return false;
+      const anneeVisite = new Date(v.date_visite).getFullYear();
+      return anneeVisite === annee;
+    });
+  }
+  /**
+   *  Obtenir le label d'affichage d'un conducteur
+   * Format: "PRENOM NOM"
+   * @param conducteurId ID du conducteur
+   * @returns Label formaté du conducteur
+   */
+  getConducteurLabel(conducteurId: number): string {
+    const conducteur = this.conducteurs.find(c => c.id === conducteurId);
+    if (conducteur) {
+      return `${conducteur.prenom} ${conducteur.nom}`;
+    }
+    return 'Conducteur #' + conducteurId;
+  }
+
+  /**
+   *  Réinitialise le formulaire à ses valeurs par défaut
+   */
   private resetForm() {
     this.formData = {
-      vehicule_id: 1,
-      conducteur_id: 1,
+      vehicule: 0,
+      conducteur: 0,
       date_visite: '',
-      observation: '',
-      statut: 'conforme'
+      observation: ''
     };
     this.errors = {};
   }
 
-  getStatutBadgeColor(statut?: string): 'success' | 'warning' | 'error' {
-    switch (statut) {
-      case 'conforme': return 'success';
-      case 'non_conforme': return 'error';
-      case 'a_revoir': return 'warning';
-      default: return 'success';
-    }
+  /**
+   *  Gestionnaire de changement pour le filtre de véhicule
+   * Convertit la valeur string en number
+   */
+  onVehiculeFilterChange(value: any) {
+    this.selectedVehiculeFilter = Number(value);
+    console.log(' Filtre véhicule changé:', this.selectedVehiculeFilter, 'Type:', typeof this.selectedVehiculeFilter);
+    console.log(' Visites filtrées:', this.filteredVisites.length);
   }
 }
