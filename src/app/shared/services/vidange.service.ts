@@ -61,6 +61,7 @@ export interface VidangePayload {
   date_vidange: string;
   kilometrage_vidange: number;
   kilometrage_a_effectuer: number;
+  kilometrage_prochain?: number;  // Calculé côté frontend
   type_huile: string;
 }
 

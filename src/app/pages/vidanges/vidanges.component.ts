@@ -349,18 +349,32 @@ export class VidangesComponent implements OnInit, OnDestroy {
   saveVidange() {
     // Validation obligatoire
     if (!this.validateForm()) {
+      console.log('Validation echouee, erreurs:', this.errors);
       return;
     }
 
-    console.log('Donnees a envoyer:', this.formData);
+    console.log('=== DEBUT SAVE VIDANGE ===');
+    console.log('isEditMode:', this.isEditMode);
+    console.log('Donnees formulaire:', this.formData);
 
     this.isLoading = true;
     this.errorMessage = '';
     this.successMessage = '';
 
     if (this.isEditMode && this.selectedVidange?.id) {
-      // ✏️ MODE ÉDITION - PUT request
-      this.vidangeService.updateVidange(this.selectedVidange.id, this.formData as VidangePayload)
+      //  MODE ÉDITION - PUT request
+      // Calculer le kilométrage prochain avant l'envoi
+      const kmVidange = Number(this.formData.kilometrage_vidange) || 0;
+      const kmAEffectuer = Number(this.formData.kilometrage_a_effectuer) || 0;
+      
+      const payload: VidangePayload = {
+        ...this.formData as VidangePayload,
+        kilometrage_prochain: kmVidange + kmAEffectuer
+      };
+      
+      console.log('Payload modification envoye au backend:', payload);
+      
+      this.vidangeService.updateVidange(this.selectedVidange.id, payload)
         .pipe(takeUntil(this.destroy$))
         .subscribe({
           next: (updatedVidange) => {
@@ -392,7 +406,18 @@ export class VidangesComponent implements OnInit, OnDestroy {
         });
     } else {
       //  MODE CRÉATION - POST request
-      this.vidangeService.createVidange(this.formData as VidangePayload)
+      // Calculer le kilométrage prochain avant l'envoi
+      const kmVidange = Number(this.formData.kilometrage_vidange) || 0;
+      const kmAEffectuer = Number(this.formData.kilometrage_a_effectuer) || 0;
+      
+      const payload: VidangePayload = {
+        ...this.formData as VidangePayload,
+        kilometrage_prochain: kmVidange + kmAEffectuer
+      };
+      
+      console.log('Payload envoye au backend:', payload);
+      
+      this.vidangeService.createVidange(payload)
         .pipe(takeUntil(this.destroy$))
         .subscribe({
           next: (newVidange) => {
