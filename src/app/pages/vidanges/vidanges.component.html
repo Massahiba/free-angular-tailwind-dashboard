@@ -162,6 +162,9 @@
         </option>
       </select>
       <p *ngIf="errors['vehicule']" class="text-red-500 text-xs mt-1">{{ errors['vehicule'] }}</p>
+      <p *ngIf="selectedVehicule" class="text-blue-600 text-xs mt-1">
+        ℹ️ Kilométrage actuel: {{ selectedVehicule.kilometrage_actuel }} km
+      </p>
     </div>
 
     <!-- Sélection du conducteur -->

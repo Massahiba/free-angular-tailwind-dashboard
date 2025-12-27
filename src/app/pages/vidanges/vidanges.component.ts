@@ -331,6 +331,8 @@ export class VidangesComponent implements OnInit, OnDestroy {
       return;
     }
 
+    console.log('Donnees a envoyer:', this.formData);
+
     this.isLoading = true;
     this.errorMessage = '';
     this.successMessage = '';
@@ -354,13 +356,21 @@ export class VidangesComponent implements OnInit, OnDestroy {
             console.log(' Vidange mise à jour:', updatedVidange);
           },
           error: (error) => {
-            console.error(' Erreur lors de la modification:', error);
-            this.errorMessage = ' Erreur lors de la modification de la vidange';
+            console.error('Erreur lors de la modification:', error);
+            if (error.error && typeof error.error === 'object') {
+              console.error('Details erreur:', error.error);
+              const errorMessages = Object.entries(error.error)
+                .map(([key, value]: [string, any]) => key + ': ' + value)
+                .join(', ');
+              this.errorMessage = 'Erreur: ' + errorMessages;
+            } else {
+              this.errorMessage = 'Erreur lors de la modification de la vidange';
+            }
             this.isLoading = false;
           }
         });
     } else {
-      // ➕ MODE CRÉATION - POST request
+      //  MODE CRÉATION - POST request
       this.vidangeService.createVidange(this.formData as VidangePayload)
         .pipe(takeUntil(this.destroy$))
         .subscribe({
@@ -375,8 +385,16 @@ export class VidangesComponent implements OnInit, OnDestroy {
             console.log(' Vidange créée:', newVidange);
           },
           error: (error) => {
-            console.error(' Erreur lors de la création:', error);
-            this.errorMessage = ' Erreur lors de la création de la vidange';
+            console.error('Erreur lors de la creation:', error);
+            if (error.error && typeof error.error === 'object') {
+              console.error('Details erreur:', error.error);
+              const errorMessages = Object.entries(error.error)
+                .map(([key, value]: [string, any]) => key + ': ' + value)
+                .join(', ');
+              this.errorMessage = 'Erreur: ' + errorMessages;
+            } else {
+              this.errorMessage = 'Erreur lors de la creation de la vidange';
+            }
             this.isLoading = false;
           }
         });
@@ -439,6 +457,17 @@ export class VidangesComponent implements OnInit, OnDestroy {
    */
   getVidangeCountForVehicule(vehiculeId: number): number {
     return this.vidanges.filter(v => v.vehicule === vehiculeId).length;
+  }
+
+  /**
+   * Obtient le véhicule sélectionné dans le formulaire
+   * @returns Le véhicule sélectionné ou null
+   */
+  get selectedVehicule(): Vehicule | null {
+    if (this.formData.vehicule) {
+      return this.vehicules.find(v => v.id === this.formData.vehicule) || null;
+    }
+    return null;
   }
 
   /**
