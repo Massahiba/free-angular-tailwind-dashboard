@@ -2,12 +2,14 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { VidangeService, Vidange, VidangePayload } from '../../shared/services/vidange.service';
+import { VehiculeService, Vehicule } from '../../shared/services/vehicule.service';
+import { ConducteurService, Conducteur } from '../../shared/services/conducteur.service';
 import { PageBreadcrumbComponent } from '../../shared/components/common/page-breadcrumb/page-breadcrumb.component';
 import { ComponentCardComponent } from '../../shared/components/common/component-card/component-card.component';
 import { BadgeComponent } from '../../shared/components/ui/badge/badge.component';
 import { ModalComponent } from '../../shared/components/ui/modal/modal.component';
 import { FormFieldComponent } from '../../shared/components/ui/form-field/form-field.component';
-import { Subject } from 'rxjs';
+import { Subject, forkJoin } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
 @Component({
@@ -30,16 +32,22 @@ export class VidangesComponent implements OnInit, OnDestroy {
   // ============================================================
   //  ÉTAT DES DONNÉES
   // ============================================================
-  /** 📋 Liste complète des vidanges chargées de l'API */
+  /**  Liste complète des vidanges chargées de l'API */
   vidanges: Vidange[] = [];
   
-  /** ⏳ Indicateur de chargement (pour afficher un spinner) */
+  /**  Liste des véhicules disponibles */
+  vehicules: Vehicule[] = [];
+  
+  /**  Liste des conducteurs disponibles */
+  conducteurs: Conducteur[] = [];
+  
+  /** Indicateur de chargement (pour afficher un spinner) */
   isLoading: boolean = false;
   
-  /** ❌ Message d'erreur global */
+  /**  Message d'erreur global */
   errorMessage: string = '';
 
-  /** ✅ Message de succès */
+  /**  Message de succès */
   successMessage: string = '';
   
   /** 🔍 Terme de recherche entré par l'utilisateur */
@@ -48,22 +56,22 @@ export class VidangesComponent implements OnInit, OnDestroy {
   // ============================================================
   //  CONTRÔLE DES MODALES
   // ============================================================
-  /** 🪟 Affiche/cache la modale de création/édition */
+  /**  Affiche/cache la modale de création/édition */
   showModal: boolean = false;
   
-  /** 🪟 Affiche/cache la modale de confirmation de suppression */
+  /**  Affiche/cache la modale de confirmation de suppression */
   showDeleteModal: boolean = false;
   
-  /** ✏️ Flag pour savoir si on est en mode édition ou création */
+  /**  Flag pour savoir si on est en mode édition ou création */
   isEditMode: boolean = false;
   
-  /** 🎯 La vidange actuellement sélectionnée (pour édition/suppression) */
+  /**  La vidange actuellement sélectionnée (pour édition/suppression) */
   selectedVidange: Vidange | null = null;
   
   // ============================================================
   //  DONNÉES DU FORMULAIRE
   // ============================================================
-  /** 📝 Objet formulaire - contient les données saisies par l'utilisateur */
+  /**  Objet formulaire - contient les données saisies par l'utilisateur */
   formData: Partial<VidangePayload> = {
     vehicule: 0,
     conducteur: 0,
@@ -76,7 +84,7 @@ export class VidangesComponent implements OnInit, OnDestroy {
   // ============================================================
   //  GESTION DES ERREURS
   // ============================================================
-  /** 🚨 Dictionnaire stockant les messages d'erreur par champ */
+  /**  Dictionnaire stockant les messages d'erreur par champ */
   errors: { [key: string]: string } = {};
 
   // ============================================================
@@ -85,15 +93,20 @@ export class VidangesComponent implements OnInit, OnDestroy {
   /** 🔌 Subject pour gérer les unsubscribe de manière centralisée */
   private destroy$ = new Subject<void>();
 
-  constructor(private vidangeService: VidangeService) {}
+  constructor(
+    private vidangeService: VidangeService,
+    private vehiculeService: VehiculeService,
+    private conducteurService: ConducteurService
+  ) {}
 
   ngOnInit() {
-    // 🚀 Au chargement du composant, charger la liste des vidanges
+    //  Au chargement du composant, charger la liste des vidanges et les données de référence
     this.loadVidanges();
+    this.loadVehiculesEtConducteurs();
   }
 
   ngOnDestroy() {
-    // 🧹 Nettoyer tous les subscriptions
+    //  Nettoyer tous les subscriptions
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -102,7 +115,31 @@ export class VidangesComponent implements OnInit, OnDestroy {
   //  CHARGEMENT DES DONNÉES
   // ============================================================
   /**
-   * 📡 Charge toutes les vidanges depuis l'API Django
+   *  Charge les véhicules et conducteurs en parallèle
+   * Utilise forkJoin pour charger les deux listes simultanément
+   */
+  loadVehiculesEtConducteurs() {
+    forkJoin({
+      vehicules: this.vehiculeService.getAll(),
+      conducteurs: this.conducteurService.getAll()
+    })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (data) => {
+          this.vehicules = data.vehicules;
+          this.conducteurs = data.conducteurs;
+          console.log('✅ Véhicules chargés:', this.vehicules.length);
+          console.log('✅ Conducteurs chargés:', this.conducteurs.length);
+        },
+        error: (error) => {
+          console.error('❌ Erreur lors du chargement des données de référence:', error);
+          this.errorMessage = 'Impossible de charger les véhicules et conducteurs.';
+        }
+      });
+  }
+
+  /**
+   * �📡 Charge toutes les vidanges depuis l'API Django
    * Utilise des Observables avec RxJS
    */
   loadVidanges() {
@@ -113,22 +150,22 @@ export class VidangesComponent implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (data) => {
-          console.log('✅ Données reçues de l\'API:', data);
+          console.log(' Données reçues de l\'API:', data);
           
           // Vérifier que data est bien un tableau
           if (Array.isArray(data)) {
             this.vidanges = data;
           } else {
-            console.error('❌ Les données reçues ne sont pas un tableau:', data);
+            console.error(' Les données reçues ne sont pas un tableau:', data);
             this.vidanges = [];
             this.errorMessage = 'Format de données invalide';
           }
           
           this.isLoading = false;
-          console.log('📊 Vidanges chargées:', this.vidanges.length, 'vidanges');
+          console.log(' Vidanges chargées:', this.vidanges.length, 'vidanges');
         },
         error: (error) => {
-          console.error('❌ Erreur lors du chargement:', error);
+          console.error(' Erreur lors du chargement:', error);
           this.errorMessage = 'Impossible de charger les vidanges.';
           this.vidanges = []; // S'assurer que c'est un tableau vide
           this.isLoading = false;
@@ -140,7 +177,7 @@ export class VidangesComponent implements OnInit, OnDestroy {
   //  FILTRAGE ET RECHERCHE
   // ============================================================
   /**
-   * 🔍 Filtre les vidanges en fonction du terme de recherche
+   * Filtre les vidanges en fonction du terme de recherche
    * Recherche dans: type_huile
    * @returns Liste filtrée des vidanges
    */
@@ -161,7 +198,7 @@ export class VidangesComponent implements OnInit, OnDestroy {
   //  GESTION DES MODALES
   // ============================================================
   /**
-   * ➕ Ouvre la modale de création d'une nouvelle vidange
+   *  Ouvre la modale de création d'une nouvelle vidange
    */
   openCreateModal() {
     this.isEditMode = false;
@@ -172,7 +209,7 @@ export class VidangesComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * ✏️ Ouvre la modale d'édition d'une vidange existante
+   *  Ouvre la modale d'édition d'une vidange existante
    * @param vidange La vidange à éditer
    */
   openEditModal(vidange: Vidange) {
@@ -191,7 +228,7 @@ export class VidangesComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * ❌ Ferme la modale de création/édition et réinitialise le formulaire
+   *  Ferme la modale de création/édition et réinitialise le formulaire
    */
   closeModal() {
     this.showModal = false;
@@ -200,7 +237,7 @@ export class VidangesComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * 🗑️ Ouvre la modale de confirmation avant suppression
+   * Ouvre la modale de confirmation avant suppression
    * @param vidange La vidange à supprimer
    */
   openDeleteModal(vidange: Vidange) {
@@ -209,7 +246,7 @@ export class VidangesComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * ❌ Ferme la modale de suppression
+   *  Ferme la modale de suppression
    */
   closeDeleteModal() {
     this.showDeleteModal = false;
@@ -220,7 +257,7 @@ export class VidangesComponent implements OnInit, OnDestroy {
   //  VALIDATION DU FORMULAIRE
   // ============================================================
   /**
-   * ✅ Valide tous les champs du formulaire
+   *  Valide tous les champs du formulaire
    * Vérifie: vehicule, conducteur, date_vidange, kilometrage_vidange, type_huile
    * @returns true si valide, false sinon
    */
@@ -264,7 +301,7 @@ export class VidangesComponent implements OnInit, OnDestroy {
   //  OPÉRATIONS CRUD
   // ============================================================
   /**
-   * 💾 Sauvegarde une vidange (création ou édition)
+   *  Sauvegarde une vidange (création ou édition)
    * - En CRÉATION: envoie POST à l'API Django
    * - En ÉDITION: envoie PUT à l'API Django
    */
@@ -289,16 +326,16 @@ export class VidangesComponent implements OnInit, OnDestroy {
             if (index !== -1) {
               this.vidanges[index] = updatedVidange;
             }
-            this.successMessage = '✅ Vidange modifiée avec succès!';
+            this.successMessage = ' Vidange modifiée avec succès!';
             this.isLoading = false;
             this.closeModal();
             // Masquer le message après 3 secondes
             setTimeout(() => { this.successMessage = ''; }, 3000);
-            console.log('✅ Vidange mise à jour:', updatedVidange);
+            console.log(' Vidange mise à jour:', updatedVidange);
           },
           error: (error) => {
-            console.error('❌ Erreur lors de la modification:', error);
-            this.errorMessage = '❌ Erreur lors de la modification de la vidange';
+            console.error(' Erreur lors de la modification:', error);
+            this.errorMessage = ' Erreur lors de la modification de la vidange';
             this.isLoading = false;
           }
         });
@@ -310,16 +347,16 @@ export class VidangesComponent implements OnInit, OnDestroy {
           next: (newVidange) => {
             // Ajouter à la liste locale
             this.vidanges.push(newVidange);
-            this.successMessage = '✅ Vidange créée avec succès!';
+            this.successMessage = ' Vidange créée avec succès!';
             this.isLoading = false;
             this.closeModal();
             // Masquer le message après 3 secondes
             setTimeout(() => { this.successMessage = ''; }, 3000);
-            console.log('✅ Vidange créée:', newVidange);
+            console.log(' Vidange créée:', newVidange);
           },
           error: (error) => {
-            console.error('❌ Erreur lors de la création:', error);
-            this.errorMessage = '❌ Erreur lors de la création de la vidange';
+            console.error(' Erreur lors de la création:', error);
+            this.errorMessage = ' Erreur lors de la création de la vidange';
             this.isLoading = false;
           }
         });
@@ -327,7 +364,7 @@ export class VidangesComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * 🗑️ Supprime une vidange de la liste
+   *  Supprime une vidange de la liste
    * Confirmation requise via modale
    */
   deleteVidange() {
@@ -342,16 +379,16 @@ export class VidangesComponent implements OnInit, OnDestroy {
           next: () => {
             // Retirer de la liste locale
             this.vidanges = this.vidanges.filter(v => v.id !== this.selectedVidange?.id);
-            this.successMessage = '✅ Vidange supprimée avec succès!';
+            this.successMessage = ' Vidange supprimée avec succès!';
             this.isLoading = false;
             this.closeDeleteModal();
             // Masquer le message après 3 secondes
             setTimeout(() => { this.successMessage = ''; }, 3000);
-            console.log('✅ Vidange supprimée');
+            console.log(' Vidange supprimée');
           },
           error: (error) => {
-            console.error('❌ Erreur lors de la suppression:', error);
-            this.errorMessage = '❌ Erreur lors de la suppression de la vidange';
+            console.error(' Erreur lors de la suppression:', error);
+            this.errorMessage = ' Erreur lors de la suppression de la vidange';
             this.isLoading = false;
           }
         });
@@ -362,7 +399,50 @@ export class VidangesComponent implements OnInit, OnDestroy {
   //  UTILITAIRES
   // ============================================================
   /**
-   * 🔄 Réinitialise le formulaire à ses valeurs par défaut
+   *  Obtenir le label d'affichage d'un véhicule
+   * Format: "MARQUE - DESIGNATION (TYPE)"
+   * @param vehiculeId ID du véhicule
+   * @returns Label formaté du véhicule
+   */
+  getVehiculeLabel(vehiculeId: number): string {
+    const vehicule = this.vehicules.find(v => v.id === vehiculeId);
+    if (vehicule) {
+      const carburantLabel = this.getCarburantLabel(vehicule.carburant);
+      return `${vehicule.modele_info || 'Véhicule #' + vehicule.id} (${carburantLabel})`;
+    }
+    return 'Véhicule #' + vehiculeId;
+  }
+
+  /**
+   *  Obtenir le label du type de carburant
+   * @param carburant Code du carburant
+   * @returns Label du carburant
+   */
+  getCarburantLabel(carburant: string): string {
+    const labels: { [key: string]: string } = {
+      'ESS': 'Essence',
+      'DIE': 'Diesel',
+      'HYB': 'Hybride'
+    };
+    return labels[carburant] || carburant;
+  }
+
+  /**
+   *  Obtenir le label d'affichage d'un conducteur
+   * Format: "PRENOM NOM"
+   * @param conducteurId ID du conducteur
+   * @returns Label formaté du conducteur
+   */
+  getConducteurLabel(conducteurId: number): string {
+    const conducteur = this.conducteurs.find(c => c.id === conducteurId);
+    if (conducteur) {
+      return `${conducteur.prenom} ${conducteur.nom}`;
+    }
+    return 'Conducteur #' + conducteurId;
+  }
+
+  /**
+   *  Réinitialise le formulaire à ses valeurs par défaut
    */
   private resetForm() {
     this.formData = {

@@ -59,14 +59,16 @@
         <tbody>
           <tr *ngFor="let vidange of filteredVidanges" class="border-b hover:bg-gray-50 dark:hover:bg-gray-700">
             <td class="px-4 py-3">
-              <app-badge color="info">
-                ID: {{ vidange.vehicule }}
-              </app-badge>
+              <div class="flex flex-col">
+                <span class="font-medium">{{ getVehiculeLabel(vidange.vehicule) }}</span>
+                <span class="text-xs text-gray-500">ID: {{ vidange.vehicule }}</span>
+              </div>
             </td>
             <td class="px-4 py-3">
-              <app-badge color="warning">
-                ID: {{ vidange.conducteur }}
-              </app-badge>
+              <div class="flex flex-col">
+                <span class="font-medium">{{ getConducteurLabel(vidange.conducteur) }}</span>
+                <span class="text-xs text-gray-500">ID: {{ vidange.conducteur }}</span>
+              </div>
             </td>
             <td class="px-4 py-3">{{ vidange.type_huile }}</td>
             <td class="px-4 py-3">{{ vidange.date_vidange }}</td>
@@ -117,25 +119,41 @@
   (action)="saveVidange()"
 >
   <div class="space-y-4">
-    <app-form-field
-      label="Véhicule"
-      [required]="true"
-      type="number"
-      [(ngModel)]="formData.vehicule"
-      [error]="errors['vehicule']"
-      [min]="1"
-      placeholder="ID du véhicule"
-    ></app-form-field>
+    <!-- Sélection du véhicule -->
+    <div>
+      <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+        Véhicule <span class="text-red-500">*</span>
+      </label>
+      <select
+        [(ngModel)]="formData.vehicule"
+        class="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+        [class.border-red-500]="errors['vehicule']"
+      >
+        <option [value]="0" disabled>Sélectionnez un véhicule</option>
+        <option *ngFor="let vehicule of vehicules" [value]="vehicule.id">
+          {{ vehicule.modele_info || 'Véhicule #' + vehicule.id }} : {{ vehicule.immatriculation }}
+        </option>
+      </select>
+      <p *ngIf="errors['vehicule']" class="text-red-500 text-xs mt-1">{{ errors['vehicule'] }}</p>
+    </div>
 
-    <app-form-field
-      label="Conducteur"
-      [required]="true"
-      type="number"
-      [(ngModel)]="formData.conducteur"
-      [error]="errors['conducteur']"
-      [min]="1"
-      placeholder="ID du conducteur"
-    ></app-form-field>
+    <!-- Sélection du conducteur -->
+    <div>
+      <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+        Conducteur <span class="text-red-500">*</span>
+      </label>
+      <select
+        [(ngModel)]="formData.conducteur"
+        class="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+        [class.border-red-500]="errors['conducteur']"
+      >
+        <option [value]="0" disabled>Sélectionnez un conducteur</option>
+        <option *ngFor="let conducteur of conducteurs" [value]="conducteur.id">
+          {{ conducteur.prenom }} {{ conducteur.nom }} {{ conducteur.telephone ? '(' + conducteur.telephone + ')' : '' }}
+        </option>
+      </select>
+      <p *ngIf="errors['conducteur']" class="text-red-500 text-xs mt-1">{{ errors['conducteur'] }}</p>
+    </div>
 
     <app-form-field
       label="Date Vidange"
