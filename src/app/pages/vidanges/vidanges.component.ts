@@ -20,7 +20,7 @@ import { takeUntil } from 'rxjs/operators';
     FormsModule,
     PageBreadcrumbComponent,
     ComponentCardComponent,
-    BadgeComponent,
+   // BadgeComponent,
     ModalComponent,
     FormFieldComponent
   ],
