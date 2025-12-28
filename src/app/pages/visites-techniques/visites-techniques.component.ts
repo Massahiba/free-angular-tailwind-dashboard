@@ -669,7 +669,26 @@ export class VisistesTechniquesComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * 📄 Obtenir l'URL du fichier sélectionné pour prévisualisation
+   * �️ Imprimer le document PDF
+   * Ouvre le PDF dans un nouvel onglet et déclenche l'impression
+   */
+  printDocument(visite: VisiteTechnique): void {
+    const documentUrl = this.getDocumentUrl(visite);
+    if (documentUrl) {
+      // Ouvrir le PDF dans un nouvel onglet
+      const printWindow = window.open(documentUrl, '_blank');
+      
+      // Déclencher l'impression une fois le PDF chargé
+      if (printWindow) {
+        printWindow.onload = () => {
+          printWindow.print();
+        };
+      }
+    }
+  }
+
+  /**
+   * �📄 Obtenir l'URL du fichier sélectionné pour prévisualisation
    */
   getSelectedFileUrl(): string | null {
     return this.selectedFileUrl;
