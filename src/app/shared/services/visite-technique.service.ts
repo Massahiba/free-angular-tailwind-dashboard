@@ -99,21 +99,47 @@ export class VisiteTechniqueService {
    * @returns Observable<VisiteTechnique> La visite créée (avec son ID)
    */
   createVisiteTechnique(visite: VisiteTechniquePayload): Observable<VisiteTechnique> {
+    // Si un fichier est présent, utiliser FormData pour l'upload
+    if (visite.document && visite.document instanceof File) {
+      const formData = new FormData();
+      formData.append('vehicule', visite.vehicule.toString());
+      formData.append('conducteur', visite.conducteur.toString());
+      formData.append('date_visite', visite.date_visite);
+      formData.append('observation', visite.observation);
+      formData.append('document', visite.document);
+      
+      return this.http.post<VisiteTechnique>(this.apiUrl + '/', formData);
+    }
+    
+    // Sinon, envoyer en JSON classique
     return this.http.post<VisiteTechnique>(this.apiUrl + '/', visite);
   }
 
   /**
-   * 🔄 METTRE À JOUR UNE VISITE TECHNIQUE EXISTANTE
+   *  METTRE À JOUR UNE VISITE TECHNIQUE EXISTANTE
    * @param id ID de la visite à modifier
    * @param visite Nouvelles données
    * @returns Observable<VisiteTechnique> La visite mise à jour
    */
   updateVisiteTechnique(id: number, visite: Partial<VisiteTechniquePayload>): Observable<VisiteTechnique> {
+    // Si un fichier est présent, utiliser FormData pour l'upload
+    if (visite.document && visite.document instanceof File) {
+      const formData = new FormData();
+      if (visite.vehicule) formData.append('vehicule', visite.vehicule.toString());
+      if (visite.conducteur) formData.append('conducteur', visite.conducteur.toString());
+      if (visite.date_visite) formData.append('date_visite', visite.date_visite);
+      if (visite.observation) formData.append('observation', visite.observation);
+      formData.append('document', visite.document);
+      
+      return this.http.put<VisiteTechnique>(`${this.apiUrl}/${id}/`, formData);
+    }
+    
+    // Sinon, envoyer en JSON classique
     return this.http.put<VisiteTechnique>(`${this.apiUrl}/${id}/`, visite);
   }
 
   /**
-   * 🗑️ SUPPRIMER UNE VISITE TECHNIQUE
+   *  SUPPRIMER UNE VISITE TECHNIQUE
    * @param id ID de la visite à supprimer
    * @returns Observable<void>
    */
@@ -122,7 +148,7 @@ export class VisiteTechniqueService {
   }
 
   /**
-   * 📋 FILTRER LES VISITES PAR VÉHICULE
+   *  FILTRER LES VISITES PAR VÉHICULE
    * @param vehiculeId ID du véhicule
    * @returns Observable<VisiteTechnique[]> Visites du véhicule
    */
@@ -133,7 +159,7 @@ export class VisiteTechniqueService {
   }
 
   /**
-   * 📋 FILTRER LES VISITES PAR CONDUCTEUR
+   *  FILTRER LES VISITES PAR CONDUCTEUR
    * @param conducteurId ID du conducteur
    * @returns Observable<VisiteTechnique[]> Visites du conducteur
    */

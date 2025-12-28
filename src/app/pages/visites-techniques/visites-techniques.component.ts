@@ -54,8 +54,9 @@ export class VisistesTechniquesComponent implements OnInit, OnDestroy {
   searchTerm: string = '';
   
   /**  Filtre par véhicule sélectionné (0 = tous les véhicules) */
-  selectedVehiculeFilter: number = 0;
-  
+  selectedVehiculeFilter: number = 0;  
+  /**  Filtre par statut de visite ('all' = toutes) */
+  selectedStatutFilter: string = 'all';  
   // ============================================================
   //  CONTRÔLE DES MODALES
   // ============================================================
@@ -87,7 +88,8 @@ export class VisistesTechniquesComponent implements OnInit, OnDestroy {
   // ============================================================
   /**  Dictionnaire stockant les messages d'erreur par champ */
   errors: { [key: string]: string } = {};
-
+  /**  Fichier PDF sélectionné pour l'upload */
+  selectedFile: File | null = null;
   // ============================================================
   //  UNSUBSCRIBE MANAGEMENT
   // ============================================================
@@ -189,6 +191,11 @@ export class VisistesTechniquesComponent implements OnInit, OnDestroy {
     const vehiculeFilterId = Number(this.selectedVehiculeFilter);
     if (vehiculeFilterId > 0) {
       filtered = filtered.filter(v => v.vehicule === vehiculeFilterId);
+    }
+    
+    // Filtre par statut
+    if (this.selectedStatutFilter !== 'all') {
+      filtered = filtered.filter(v => this.getStatutVisite(v) === this.selectedStatutFilter);
     }
     
     // Filtre par terme de recherche
@@ -328,14 +335,24 @@ export class VisistesTechniquesComponent implements OnInit, OnDestroy {
     console.log('=== DEBUT SAVE VISITE TECHNIQUE ===');
     console.log('isEditMode:', this.isEditMode);
     console.log('Données formulaire:', this.formData);
+    console.log('Fichier sélectionné:', this.selectedFile);
 
     this.isLoading = true;
     this.errorMessage = '';
     this.successMessage = '';
 
+    // Préparer le payload avec le fichier si présent
+    const payload: VisiteTechniquePayload = {
+      ...this.formData as VisiteTechniquePayload
+    };
+    
+    // Ajouter le fichier au payload s'il existe
+    if (this.selectedFile) {
+      payload.document = this.selectedFile;
+    }
+
     if (this.isEditMode && this.selectedVisite?.id) {
       //  MODE ÉDITION - PUT request
-      const payload: VisiteTechniquePayload = this.formData as VisiteTechniquePayload;
       
       console.log(' Payload modification envoyé au backend:', payload);
       
@@ -370,9 +387,7 @@ export class VisistesTechniquesComponent implements OnInit, OnDestroy {
           }
         });
     } else {
-      // ➕ MODE CRÉATION - POST request
-      const payload: VisiteTechniquePayload = this.formData as VisiteTechniquePayload;
-      
+      //  MODE CRÉATION - POST request
       console.log(' Payload envoyé au backend:', payload);
       
       this.visiteService.createVisiteTechnique(payload)
@@ -503,6 +518,51 @@ export class VisistesTechniquesComponent implements OnInit, OnDestroy {
     });
   }
   /**
+   *  Calcule le statut d'une visite technique
+   * @param visite La visite technique
+   * @returns 'valide' | 'a_renouveler' | 'expiree'
+   */
+  getStatutVisite(visite: VisiteTechnique): 'valide' | 'a_renouveler' | 'expiree' {
+    const prochaineDate = new Date(this.getDateProchaineVisite(visite));
+    const aujourdhui = new Date();
+    const joursRestants = Math.floor((prochaineDate.getTime() - aujourdhui.getTime()) / (1000 * 60 * 60 * 24));
+    
+    if (joursRestants < 0) return 'expiree';
+    if (joursRestants <= 30) return 'a_renouveler';
+    return 'valide';
+  }
+
+  /**
+   *  Obtient la classe CSS du badge selon le statut
+   * @param statut Le statut de la visite
+   * @returns Classes CSS pour le badge
+   */
+  getStatutBadgeClass(statut: string): string {
+    switch(statut) {
+      case 'valide':
+        return 'bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200';
+      case 'a_renouveler':
+        return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900 dark:text-yellow-200';
+      case 'expiree':
+        return 'bg-red-100 text-red-800 dark:bg-red-900 dark:text-red-200';
+      default:
+        return 'bg-gray-100 text-gray-800 dark:bg-gray-900 dark:text-gray-200';
+    }
+  }
+
+  /**
+   * Obtient le label du statut
+   * @param statut Le statut de la visite
+   * @returns Label du statut en français
+   */
+  getStatutLabel(statut: string): string {
+    switch(statut) {
+      case 'valide': return ' Valide';
+      case 'a_renouveler': return ' À Renouveler';
+      case 'expiree': return ' Expirée';
+      default: return statut;
+    }
+  }  /**
    *  Obtenir le label d'affichage d'un conducteur
    * Format: "PRENOM NOM"
    * @param conducteurId ID du conducteur
@@ -525,8 +585,7 @@ export class VisistesTechniquesComponent implements OnInit, OnDestroy {
       conducteur: 0,
       date_visite: '',
       observation: ''
-    };
-    this.errors = {};
+    };    this.selectedFile = null;    this.errors = {};
   }
 
   /**
@@ -538,4 +597,23 @@ export class VisistesTechniquesComponent implements OnInit, OnDestroy {
     console.log(' Filtre véhicule changé:', this.selectedVehiculeFilter, 'Type:', typeof this.selectedVehiculeFilter);
     console.log(' Visites filtrées:', this.filteredVisites.length);
   }
-}
+  /**
+   *  Gestionnaire de sélection de fichier PDF
+   * @param event Événement de changement du input file
+   */
+  onFileSelected(event: Event) {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      const file = input.files[0];
+      
+      // Vérifier que c'est un PDF
+      if (file.type === 'application/pdf') {
+        this.selectedFile = file;
+        console.log(' Fichier sélectionné:', file.name, '-', (file.size / 1024).toFixed(2), 'KB');
+      } else {
+        this.errors['document'] = 'Seuls les fichiers PDF sont acceptés';
+        input.value = ''; // Réinitialiser l'input
+        this.selectedFile = null;
+      }
+    }
+  }}
