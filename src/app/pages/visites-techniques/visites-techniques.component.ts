@@ -90,6 +90,8 @@ export class VisistesTechniquesComponent implements OnInit, OnDestroy {
   errors: { [key: string]: string } = {};
   /**  Fichier PDF sélectionné pour l'upload */
   selectedFile: File | null = null;
+  /**  URL temporaire pour prévisualiser le fichier sélectionné */
+  selectedFileUrl: string | null = null;
   // ============================================================
   //  UNSUBSCRIBE MANAGEMENT
   // ============================================================
@@ -109,6 +111,10 @@ export class VisistesTechniquesComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    //  Nettoyer l'URL temporaire si elle existe
+    if (this.selectedFileUrl) {
+      URL.revokeObjectURL(this.selectedFileUrl);
+    }
     //  Nettoyer tous les subscriptions
     this.destroy$.next();
     this.destroy$.complete();
@@ -326,9 +332,13 @@ export class VisistesTechniquesComponent implements OnInit, OnDestroy {
    * - En ÉDITION: envoie PUT à l'API Django
    */
   saveVisite() {
+    console.log('🔵 DEBUT saveVisite()');
+    console.log('🔵 selectedFile:', this.selectedFile);
+    console.log('🔵 formData avant validation:', this.formData);
+    
     // Validation obligatoire
     if (!this.validateForm()) {
-      console.log(' Validation échouée, erreurs:', this.errors);
+      console.log('⚠️ Validation échouée, erreurs:', this.errors);
       return;
     }
 
@@ -348,29 +358,31 @@ export class VisistesTechniquesComponent implements OnInit, OnDestroy {
     
     // Ajouter le fichier au payload s'il existe
     if (this.selectedFile) {
+      console.log('📎 Ajout du fichier au payload:', this.selectedFile.name);
       payload.document = this.selectedFile;
+    } else {
+      console.log('⚠️ Aucun fichier sélectionné');
     }
+    
+    console.log('📦 Payload final:', payload);
 
     if (this.isEditMode && this.selectedVisite?.id) {
       //  MODE ÉDITION - PUT request
       
-      console.log(' Payload modification envoyé au backend:', payload);
+      console.log('📤 Payload modification envoyé au backend:', payload);
       
       this.visiteService.updateVisiteTechnique(this.selectedVisite.id, payload)
         .pipe(takeUntil(this.destroy$))
         .subscribe({
           next: (updatedVisite) => {
-            // Mettre à jour la liste locale
-            const index = this.visites.findIndex(v => v.id === updatedVisite.id);
-            if (index !== -1) {
-              this.visites[index] = updatedVisite;
-            }
-            this.successMessage = ' Visite technique modifiée avec succès!';
+            console.log('✅ Visite mise à jour:', updatedVisite);
+            // Recharger toutes les visites pour avoir les données à jour
+            this.loadVisites();
+            this.successMessage = '✅ Visite technique modifiée avec succès!';
             this.isLoading = false;
             this.closeModal();
             // Masquer le message après 3 secondes
             setTimeout(() => { this.successMessage = ''; }, 3000);
-            console.log(' Visite mise à jour:', updatedVisite);
           },
           error: (error) => {
             console.error(' Erreur lors de la modification:', error);
@@ -394,14 +406,14 @@ export class VisistesTechniquesComponent implements OnInit, OnDestroy {
         .pipe(takeUntil(this.destroy$))
         .subscribe({
           next: (newVisite) => {
-            // Ajouter à la liste locale
-            this.visites.push(newVisite);
-            this.successMessage = ' Visite technique créée avec succès!';
+            console.log('✅ Visite créée:', newVisite);
+            // Recharger toutes les visites pour avoir les données à jour
+            this.loadVisites();
+            this.successMessage = '✅ Visite technique créée avec succès!';
             this.isLoading = false;
             this.closeModal();
             // Masquer le message après 3 secondes
             setTimeout(() => { this.successMessage = ''; }, 3000);
-            console.log(' Visite créée:', newVisite);
           },
           error: (error) => {
             console.error(' Erreur lors de la création:', error);
@@ -585,7 +597,16 @@ export class VisistesTechniquesComponent implements OnInit, OnDestroy {
       conducteur: 0,
       date_visite: '',
       observation: ''
-    };    this.selectedFile = null;    this.errors = {};
+    };
+    
+    // Libérer l'URL temporaire si elle existe
+    if (this.selectedFileUrl) {
+      URL.revokeObjectURL(this.selectedFileUrl);
+      this.selectedFileUrl = null;
+    }
+    
+    this.selectedFile = null;
+    this.errors = {};
   }
 
   /**
@@ -608,12 +629,49 @@ export class VisistesTechniquesComponent implements OnInit, OnDestroy {
       
       // Vérifier que c'est un PDF
       if (file.type === 'application/pdf') {
+        // Libérer l'ancienne URL temporaire si elle existe
+        if (this.selectedFileUrl) {
+          URL.revokeObjectURL(this.selectedFileUrl);
+        }
+        
         this.selectedFile = file;
+        // Créer une URL temporaire pour prévisualiser le fichier
+        this.selectedFileUrl = URL.createObjectURL(file);
         console.log(' Fichier sélectionné:', file.name, '-', (file.size / 1024).toFixed(2), 'KB');
       } else {
         this.errors['document'] = 'Seuls les fichiers PDF sont acceptés';
         input.value = ''; // Réinitialiser l'input
         this.selectedFile = null;
+        this.selectedFileUrl = null;
       }
     }
-  }}
+  }
+
+  /**
+   * 📄 Obtenir l'URL du document pour visualisation
+   * Gère différents formats d'URL retournés par le backend
+   */
+  getDocumentUrl(visite: VisiteTechnique): string | null {
+    if (!visite.document) return null;
+    
+    // Si l'URL commence déjà par http, la retourner telle quelle (URL complète du backend)
+    if (visite.document.startsWith('http')) {
+      return visite.document;
+    }
+    
+    // Si l'URL commence par /, ajouter juste le préfixe du backend
+    if (visite.document.startsWith('/')) {
+      return `http://localhost:8000${visite.document}`;
+    }
+    
+    // Sinon, c'est juste un nom de fichier - construire l'URL complète avec /media/
+    return `http://localhost:8000/media/${visite.document}`;
+  }
+
+  /**
+   * 📄 Obtenir l'URL du fichier sélectionné pour prévisualisation
+   */
+  getSelectedFileUrl(): string | null {
+    return this.selectedFileUrl;
+  }
+}

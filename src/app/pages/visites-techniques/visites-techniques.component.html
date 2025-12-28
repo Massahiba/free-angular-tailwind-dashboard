@@ -127,10 +127,10 @@
             <td class="px-4 py-3 text-center space-x-2">
               <a
                 *ngIf="visite.document"
-                [href]="visite.document"
+                [href]="getDocumentUrl(visite)"
                 target="_blank"
                 class="inline-block p-2 text-purple-600 hover:bg-purple-100 dark:hover:bg-purple-900 rounded-lg transition"
-                title="Voir le certificat"
+                title="Voir le certificat PDF"
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -253,7 +253,7 @@
       
       <!-- Document existant en mode édition -->
       <p *ngIf="isEditMode && selectedVisite?.document && !selectedFile" class="text-xs text-blue-600 dark:text-blue-400 mb-2">
-        📋 Document actuel: <a [href]="selectedVisite!.document" target="_blank" class="underline hover:text-blue-800">Voir le PDF</a>
+        📋 Document actuel: <a [href]="getDocumentUrl(selectedVisite!)" target="_blank" class="underline hover:text-blue-800">Voir le PDF</a>
       </p>
       
       <input
@@ -263,7 +263,10 @@
         class="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
         [class.border-red-500]="errors['document']"
       />
-      <p *ngIf="selectedFile" class="text-xs text-green-600 mt-1">✅ Fichier sélectionné: {{ selectedFile.name }} ({{ (selectedFile.size / 1024).toFixed(2) }} KB)</p>
+      <p *ngIf="selectedFile" class="text-xs text-green-600 mt-1">
+        ✅ Fichier sélectionné: {{ selectedFile.name }} ({{ (selectedFile.size / 1024).toFixed(2) }} KB)
+        <a [href]="getSelectedFileUrl()" target="_blank" class="ml-2 underline hover:text-green-800">👁️ Prévisualiser</a>
+      </p>
       <p *ngIf="errors['document']" class="text-red-500 text-xs mt-1">{{ errors['document'] }}</p>
       <p class="text-xs text-gray-500 mt-1">📁 {{ isEditMode ? 'Sélectionnez un nouveau fichier pour remplacer le document actuel (optionnel)' : 'Joignez le certificat officiel de la visite technique (optionnel)' }}</p>
     </div>
