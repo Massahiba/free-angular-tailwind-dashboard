@@ -124,43 +124,41 @@
                 {{ visite.observation || 'Aucune observation' }}
               </span>
             </td>
-            <td class="px-4 py-3 text-center">
-              <div class="inline-flex items-center gap-2">
-                <a
-                  *ngIf="visite.document"
-                  [href]="getDocumentUrl(visite)"
-                  target="_blank"
-                  class="inline-flex items-center justify-center p-2 text-purple-600 hover:bg-purple-100 dark:hover:bg-purple-900 rounded-lg transition"
-                  title="Visualiser le certificat PDF"
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                    <path d="M14 2v6h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                    <path d="M16 13H8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                    <path d="M16 17H8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                    <path d="M10 9H8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                </a>
-                <button
-                  (click)="openEditModal(visite)"
-                  class="inline-flex items-center justify-center p-2 text-blue-600 hover:bg-blue-100 dark:hover:bg-blue-900 rounded-lg transition"
-                  title="Éditer"
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                </button>
-                <button
-                  (click)="openDeleteModal(visite)"
-                  class="inline-flex items-center justify-center p-2 text-red-600 hover:bg-red-100 dark:hover:bg-red-900 rounded-lg transition"
-                  title="Supprimer"
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                    <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3m-7 0h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                </button>
-              </div>
+            <td class="px-4 py-3 text-center space-x-2">
+              <a
+                *ngIf="visite.document"
+                [href]="getDocumentUrl(visite)"
+                target="_blank"
+                class="inline-block p-2 text-purple-600 hover:bg-purple-100 dark:hover:bg-purple-900 rounded-lg transition"
+                title="Voir le certificat"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M14 2v6h6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M16 13H8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M16 17H8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M10 9H8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </a>
+              <button
+                (click)="openEditModal(visite)"
+                class="p-2 text-blue-600 hover:bg-blue-100 dark:hover:bg-blue-900 rounded-lg transition"
+                title="Éditer"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <button
+                (click)="openDeleteModal(visite)"
+                class="p-2 text-red-600 hover:bg-red-100 dark:hover:bg-red-900 rounded-lg transition"
+                title="Supprimer"
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                  <path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3m-7 0h14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
             </td>
           </tr>
         </tbody>
@@ -197,16 +195,12 @@
       </select>
       <p *ngIf="errors['vehicule']" class="text-red-500 text-xs mt-1">{{ errors['vehicule'] }}</p>
       <div *ngIf="formData.vehicule && formData.vehicule > 0" class="text-xs mt-1 space-y-1">
-        <p class="text-blue-600 dark:text-blue-400 flex items-center gap-1">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="flex-shrink-0">
-            <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/>
-            <path d="M12 16v-4M12 8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-          Les visites techniques se font une fois par an
+        <p class="text-blue-600 dark:text-blue-400">
+          ℹ️ Les visites techniques se font une fois par an
         </p>
-        <!-- <p *ngIf="getDerniereVisite(formData.vehicule)" class="text-orange-600">
-           Dernière visite: {{ getDerniereVisite(formData.vehicule)!.date_visite }} - Prochaine prévue: {{ getDateProchaineVisite(getDerniereVisite(formData.vehicule)!) }}
-        </p> -->
+        <p *ngIf="getDerniereVisite(formData.vehicule)" class="text-orange-600">
+          ⚠️ Dernière visite: {{ getDerniereVisite(formData.vehicule)!.date_visite }} - Prochaine prévue: {{ getDateProchaineVisite(getDerniereVisite(formData.vehicule)!) }}
+        </p>
       </div>
     </div>
 
@@ -248,24 +242,18 @@
         placeholder="Décrivez les résultats de la visite technique, les points contrôlés, les anomalies détectées..."
       ></textarea>
       <p *ngIf="errors['observation']" class="text-red-500 text-xs mt-1">{{ errors['observation'] }}</p>
-      <p class="text-xs text-blue-600 dark:text-blue-400 flex items-center gap-1 mt-1">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" class="flex-shrink-0">
-          <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/>
-          <path d="M12 16v-4M12 8h.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        </svg>
-        Incluez toutes les informations importantes sur l'état du véhicule
-      </p>
+      <p class="text-xs text-gray-500 mt-1">💡 Incluez toutes les informations importantes sur l'état du véhicule</p>
     </div>
 
     <!-- Upload du certificat PDF -->
     <div>
       <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-        Certificat de visite (PDF)
+        📄 Certificat de visite (PDF)
       </label>
       
       <!-- Document existant en mode édition -->
       <p *ngIf="isEditMode && selectedVisite?.document && !selectedFile" class="text-xs text-blue-600 dark:text-blue-400 mb-2">
-        Document actuel: <a [href]="getDocumentUrl(selectedVisite!)" target="_blank" class="underline hover:text-blue-800">Voir le PDF</a>
+        📋 Document actuel: <a [href]="getDocumentUrl(selectedVisite!)" target="_blank" class="underline hover:text-blue-800">Voir le PDF</a>
       </p>
       
       <input
@@ -275,18 +263,12 @@
         class="w-full px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
         [class.border-red-500]="errors['document']"
       />
-      <p *ngIf="selectedFile" class="text-xs text-green-600 mt-1 flex items-center gap-1">
-         Fichier sélectionné: {{ selectedFile.name }} ({{ (selectedFile.size / 1024).toFixed(2) }} KB)
-        <a [href]="getSelectedFileUrl()" target="_blank" class="ml-2 underline hover:text-green-800 inline-flex items-center gap-1">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          Prévisualiser
-        </a>
+      <p *ngIf="selectedFile" class="text-xs text-green-600 mt-1">
+        ✅ Fichier sélectionné: {{ selectedFile.name }} ({{ (selectedFile.size / 1024).toFixed(2) }} KB)
+        <a [href]="getSelectedFileUrl()" target="_blank" class="ml-2 underline hover:text-green-800">👁️ Prévisualiser</a>
       </p>
       <p *ngIf="errors['document']" class="text-red-500 text-xs mt-1">{{ errors['document'] }}</p>
-      <p class="text-xs text-blue-500 mt-1">{{ isEditMode ? 'Sélectionnez un nouveau fichier pour remplacer le document actuel (optionnel)' : 'Joignez le certificat officiel de la visite technique (optionnel)' }}</p>
+      <p class="text-xs text-gray-500 mt-1">📁 {{ isEditMode ? 'Sélectionnez un nouveau fichier pour remplacer le document actuel (optionnel)' : 'Joignez le certificat officiel de la visite technique (optionnel)' }}</p>
     </div>
   </div>
 </app-modal>

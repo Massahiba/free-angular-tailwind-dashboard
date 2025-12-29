@@ -332,13 +332,9 @@ export class VisistesTechniquesComponent implements OnInit, OnDestroy {
    * - En ÉDITION: envoie PUT à l'API Django
    */
   saveVisite() {
-    console.log('🔵 DEBUT saveVisite()');
-    console.log('🔵 selectedFile:', this.selectedFile);
-    console.log('🔵 formData avant validation:', this.formData);
-    
     // Validation obligatoire
     if (!this.validateForm()) {
-      console.log('⚠️ Validation échouée, erreurs:', this.errors);
+      console.log(' Validation échouée, erreurs:', this.errors);
       return;
     }
 
@@ -358,31 +354,29 @@ export class VisistesTechniquesComponent implements OnInit, OnDestroy {
     
     // Ajouter le fichier au payload s'il existe
     if (this.selectedFile) {
-      console.log('📎 Ajout du fichier au payload:', this.selectedFile.name);
       payload.document = this.selectedFile;
-    } else {
-      console.log('⚠️ Aucun fichier sélectionné');
     }
-    
-    console.log('📦 Payload final:', payload);
 
     if (this.isEditMode && this.selectedVisite?.id) {
       //  MODE ÉDITION - PUT request
       
-      console.log('📤 Payload modification envoyé au backend:', payload);
+      console.log(' Payload modification envoyé au backend:', payload);
       
       this.visiteService.updateVisiteTechnique(this.selectedVisite.id, payload)
         .pipe(takeUntil(this.destroy$))
         .subscribe({
           next: (updatedVisite) => {
-            console.log('✅ Visite mise à jour:', updatedVisite);
-            // Recharger toutes les visites pour avoir les données à jour
-            this.loadVisites();
-            this.successMessage = '✅ Visite technique modifiée avec succès!';
+            // Mettre à jour la liste locale
+            const index = this.visites.findIndex(v => v.id === updatedVisite.id);
+            if (index !== -1) {
+              this.visites[index] = updatedVisite;
+            }
+            this.successMessage = ' Visite technique modifiée avec succès!';
             this.isLoading = false;
             this.closeModal();
             // Masquer le message après 3 secondes
             setTimeout(() => { this.successMessage = ''; }, 3000);
+            console.log(' Visite mise à jour:', updatedVisite);
           },
           error: (error) => {
             console.error(' Erreur lors de la modification:', error);
@@ -406,14 +400,14 @@ export class VisistesTechniquesComponent implements OnInit, OnDestroy {
         .pipe(takeUntil(this.destroy$))
         .subscribe({
           next: (newVisite) => {
-            console.log('✅ Visite créée:', newVisite);
-            // Recharger toutes les visites pour avoir les données à jour
-            this.loadVisites();
-            this.successMessage = '✅ Visite technique créée avec succès!';
+            // Ajouter à la liste locale
+            this.visites.push(newVisite);
+            this.successMessage = ' Visite technique créée avec succès!';
             this.isLoading = false;
             this.closeModal();
             // Masquer le message après 3 secondes
             setTimeout(() => { this.successMessage = ''; }, 3000);
+            console.log(' Visite créée:', newVisite);
           },
           error: (error) => {
             console.error(' Erreur lors de la création:', error);
@@ -649,48 +643,48 @@ export class VisistesTechniquesComponent implements OnInit, OnDestroy {
 
   /**
    * 📄 Obtenir l'URL du document pour visualisation
-   * Gère différents formats d'URL retournés par le backend
+   * - Si un fichier est sélectionné : retourne l'URL temporaire
+   * - Sinon : retourne l'URL du backend (complète avec http://localhost:8000)
    */
   getDocumentUrl(visite: VisiteTechnique): string | null {
     if (!visite.document) return null;
     
-    // Si l'URL commence déjà par http, la retourner telle quelle (URL complète du backend)
+    console.log('🔍 Document brut du backend:', visite.document);
+    
+    // Si l'URL commence par http://localhost:8000/ mais sans /media/, /static/ ou /api/
+    if (visite.document.startsWith('http://localhost:8000/') && 
+        !visite.document.includes('/media/') && 
+        !visite.document.includes('/static/') && 
+        !visite.document.includes('/api/')) {
+      // Extraire le nom du fichier et construire l'URL correcte
+      const fileName = visite.document.replace('http://localhost:8000/', '');
+      const fullUrl = `http://localhost:8000/media/${fileName}`;
+      console.log('✅ URL corrigée avec /media/:', fullUrl);
+      return fullUrl;
+    }
+    
+    // Si l'URL commence déjà par http, la retourner telle quelle
     if (visite.document.startsWith('http')) {
+      console.log('✅ URL complète détectée:', visite.document);
       return visite.document;
     }
     
     // Si l'URL commence par /, ajouter juste le préfixe du backend
     if (visite.document.startsWith('/')) {
-      return `http://localhost:8000${visite.document}`;
+      const fullUrl = `http://localhost:8000${visite.document}`;
+      console.log('✅ Chemin absolu - URL construite:', fullUrl);
+      return fullUrl;
     }
     
     // Sinon, c'est juste un nom de fichier - construire l'URL complète avec /media/
-    return `http://localhost:8000/media/${visite.document}`;
+    const fullUrl = `http://localhost:8000/media/${visite.document}`;
+    console.log('✅ Nom de fichier seul - URL construite:', fullUrl);
+    return fullUrl;
   }
 
   /**
-   * �️ Imprimer le document PDF
-   * Ouvre le PDF dans un nouvel onglet et déclenche l'impression
-   */
-  printDocument(visite: VisiteTechnique): void {
-    const documentUrl = this.getDocumentUrl(visite);
-    if (documentUrl) {
-      // Ouvrir le PDF dans un nouvel onglet
-      const printWindow = window.open(documentUrl, '_blank');
-      
-      // Déclencher l'impression une fois le PDF chargé
-      if (printWindow) {
-        printWindow.onload = () => {
-          printWindow.print();
-        };
-      }
-    }
-  }
-
-  /**
-   * �📄 Obtenir l'URL du fichier sélectionné pour prévisualisation
+   * 📄 Obtenir l'URL du fichier sélectionné pour prévisualisation
    */
   getSelectedFileUrl(): string | null {
     return this.selectedFileUrl;
-  }
-}
+  }}
