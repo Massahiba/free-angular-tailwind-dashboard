@@ -70,7 +70,19 @@ export class ConducteurService {
    * @returns Observable<Conducteur[]> Liste de tous les conducteurs
    */
   getAll(): Observable<Conducteur[]> {
-    return this.http.get<PaginatedResponse<Conducteur>>(this.apiUrl).pipe(
+    return this.http.get<PaginatedResponse<Conducteur>>(`${this.apiUrl}/`).pipe(
+      map(response => response.results)
+    );
+  }
+
+  /**
+   * RÉCUPÉRER TOUS LES CONDUCTEURS (ACTIFS ET INACTIFS)
+   * Utile pour les formulaires d'édition où on doit afficher même les conducteurs inactifs
+   * @returns Observable<Conducteur[]> Liste complète de tous les conducteurs
+   */
+  getAllWithInactive(): Observable<Conducteur[]> {
+    // Ajouter un paramètre pour désactiver le filtre par défaut
+    return this.http.get<PaginatedResponse<Conducteur>>(`${this.apiUrl}/?statut=all`).pipe(
       map(response => response.results)
     );
   }

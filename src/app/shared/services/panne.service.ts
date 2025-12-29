@@ -4,11 +4,13 @@ import { Observable } from 'rxjs';
 
 export interface Panne {
   id?: number;
-  vehicule: number;
+  vehicule: number | any;  // Peut être un number (PanneList) ou un objet (PanneDetail)
+  vehicule_id?: number;    // ID pour writeOnly
   vehicule_immat?: string;
   vehicule_marque?: string;
-  conducteur: number;
-  conducteur_nom?: string;
+  conducteur?: number | any;  // Peut être un number ou un objet (PanneDetail)
+  conducteur_id?: number;     // ID pour writeOnly
+  conducteur_nom?: string;    // Présent dans PanneList
   type_panne: 'MOTEUR' | 'FREINAGE' | 'ELECTRIQUE' | 'PNEUMATIQUE' | 'CLIMATISATION' | 'DIRECTION' | 'TRANSMISSION' | 'SUSPENSION' | 'ECLAIRAGE' | 'CARROSSERIE' | 'AUTRE';
   type_panne_display?: string;
   gravite: 'MINEURE' | 'MOYENNE' | 'GRAVE' | 'CRITIQUE';
@@ -21,6 +23,7 @@ export interface Panne {
   statut_display?: string;
   garage?: string;
   facture?: string | File;
+  date_reparation?: string;  // Date où le statut est passé à REPAREE
   jours_depuis_signalement?: number;
   est_en_retard?: boolean;
   duree_reparation?: number;

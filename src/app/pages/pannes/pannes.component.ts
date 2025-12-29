@@ -181,18 +181,20 @@ export class PannesComponent implements OnInit, OnDestroy {
   loadVehiculesEtConducteurs() {
     forkJoin({
       vehicules: this.vehiculeService.getAll(),
-      conducteurs: this.conducteurService.getAll()
+      conducteurs: this.conducteurService.getAll()  // Retour à getAll() normal
     })
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (data) => {
           this.vehicules = data.vehicules;
           this.conducteurs = data.conducteurs;
-          console.log(' Véhicules chargés:', this.vehicules.length);
-          console.log(' Conducteurs chargés:', this.conducteurs.length);
+          console.log('🚗 Véhicules chargés:', this.vehicules.length);
+          console.log('👥 Conducteurs chargés:', this.conducteurs.length);
+          console.log('👥 IDs conducteurs:', this.conducteurs.map(c => c.id));
         },
         error: (error) => {
-          console.error(' Erreur lors du chargement des données de référence:', error);
+          console.error('❌ Erreur lors du chargement des données de référence:', error);
+          console.error('Détails erreur:', error.error);
           this.errorMessage = 'Impossible de charger les véhicules et conducteurs.';
         }
       });
@@ -215,6 +217,11 @@ export class PannesComponent implements OnInit, OnDestroy {
           // Vérifier que data.results est bien un tableau (réponse paginée)
           if (data && data.results && Array.isArray(data.results)) {
             this.pannes = data.results;
+            console.log(' Première panne (exemple):', this.pannes[0]);
+            if (this.pannes[0]) {
+              console.log(' - vehicule:', this.pannes[0].vehicule, 'type:', typeof this.pannes[0].vehicule);
+              console.log(' - conducteur:', this.pannes[0].conducteur, 'type:', typeof this.pannes[0].conducteur);
+            }
           } else {
             console.error('❌ Les données reçues ne sont pas au format attendu:', data);
             this.pannes = [];
@@ -271,7 +278,7 @@ export class PannesComponent implements OnInit, OnDestroy {
       filtered = filtered.filter(p =>
         (p.description?.toLowerCase().includes(term) || false) ||
         (p.lieu_panne?.toLowerCase().includes(term) || false) ||
-        (this.getConducteurLabel(p.conducteur).toLowerCase().includes(term) || false) ||
+        (this.getConducteurLabel(p).toLowerCase().includes(term) || false) ||
         (this.getVehiculeLabel(p.vehicule).toLowerCase().includes(term) || false)
       );
     }
@@ -312,19 +319,88 @@ export class PannesComponent implements OnInit, OnDestroy {
    * @param panne La panne à éditer
    */
   openEditModal(panne: Panne) {
+    // Si la panne n'a pas l'ID du conducteur (cas de PanneList), charger le détail complet
+    if (!panne.conducteur && panne.id) {
+      this.isLoading = true;
+      this.panneService.getPanneById(panne.id)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (panneDetail: Panne) => {
+            this.isLoading = false;
+            this.openEditModalWithData(panneDetail);
+          },
+          error: (error: any) => {
+            console.error('❌ Erreur lors du chargement du détail de la panne:', error);
+            this.errorMessage = 'Impossible de charger les détails de la panne';
+            this.isLoading = false;
+          }
+        });
+    } else {
+      this.openEditModalWithData(panne);
+    }
+  }
+
+  /**
+   * Ouvre la modale d'édition avec les données complètes
+   * @param panne La panne avec toutes les données
+   */
+  private openEditModalWithData(panne: Panne) {
     this.isEditMode = true;
     this.selectedPanne = panne;
+    
+    // Extraire l'ID du véhicule (peut être un objet ou un number)
+    let vehiculeId: any = null;
+    if (panne.vehicule_id) {
+      vehiculeId = panne.vehicule_id;
+    } else if (typeof panne.vehicule === 'number') {
+      vehiculeId = panne.vehicule;
+    } else if (panne.vehicule && typeof panne.vehicule === 'object' && panne.vehicule.id) {
+      vehiculeId = panne.vehicule.id;
+    }
+    
+    // Extraire l'ID du conducteur (peut être un objet ou un number)
+    let conducteurId: any = null;
+    if (panne.conducteur_id) {
+      conducteurId = panne.conducteur_id;
+    } else if (typeof panne.conducteur === 'number') {
+      conducteurId = panne.conducteur;
+    } else if (panne.conducteur && typeof panne.conducteur === 'object' && panne.conducteur.id) {
+      conducteurId = panne.conducteur.id;
+    }
+    
+    console.log('🔧 Édition panne - vehiculeId:', vehiculeId, 'conducteurId:', conducteurId);
+    
     this.formData = {
-      vehicule: panne.vehicule,
-      conducteur: panne.conducteur,
+      vehicule: vehiculeId,
+      conducteur: conducteurId,
       type_panne: panne.type_panne,
       gravite: panne.gravite,
       description: panne.description,
-      date_panne: panne.date_panne,
+      date_panne: this.convertToDateInputFormat(panne.date_panne),
       lieu_panne: panne.lieu_panne,
       statut: panne.statut,
       garage: panne.garage || ''
     };
+    
+    console.log('📋 formData après assignation:', this.formData);
+    console.log('📅 Types - vehicule:', typeof this.formData.vehicule, 'conducteur:', typeof this.formData.conducteur);
+    console.log('👥 Conducteurs disponibles:', this.conducteurs.map(c => ({ id: c.id, nom: `${c.prenom} ${c.nom}`, type: typeof c.id })));
+    console.log('🚗 Véhicules disponibles:', this.vehicules.map(v => ({ id: v.id, immat: v.immatriculation, type: typeof v.id })));
+    
+    // Vérifier si le conducteur et le véhicule existent dans les listes
+    const conducteurExists = this.conducteurs.some(c => c.id === conducteurId);
+    const vehiculeExists = this.vehicules.some(v => v.id === vehiculeId);
+    
+    if (!conducteurExists) {
+      console.warn('⚠️ ATTENTION: Le conducteur ID', conducteurId, 'n\'existe pas dans la liste chargée !');
+      this.errorMessage = `Le conducteur associé à cette panne (ID: ${conducteurId}) n'est plus disponible ou a été supprimé.`;
+    }
+    
+    if (!vehiculeExists) {
+      console.warn('⚠️ ATTENTION: Le véhicule ID', vehiculeId, 'n\'existe pas dans la liste chargée !');
+      this.errorMessage = `Le véhicule associé à cette panne (ID: ${vehiculeId}) n'est plus disponible ou a été supprimé.`;
+    }
+    
     this.errors = {};
     this.showModal = true;
   }
@@ -575,12 +651,25 @@ export class PannesComponent implements OnInit, OnDestroy {
    * @param vehiculeId ID du véhicule
    * @returns Label formaté du véhicule
    */
-  getVehiculeLabel(vehiculeId: number): string {
-    const vehicule = this.vehicules.find(v => v.id === vehiculeId);
-    if (vehicule) {
-      return `${vehicule.immatriculation} - ${vehicule.modele_info || 'Véhicule'}`;
+  getVehiculeLabel(vehicule: number | any): string {
+    // Si vehicule est un objet (PanneDetail)
+    if (vehicule && typeof vehicule === 'object') {
+      if (vehicule.immatriculation && vehicule.modele_info) {
+        return `${vehicule.immatriculation} - ${vehicule.modele_info}`;
+      }
+      if (vehicule.immatriculation) {
+        return vehicule.immatriculation;
+      }
     }
-    return 'Véhicule #' + vehiculeId;
+    // Si vehicule est un ID number
+    if (typeof vehicule === 'number') {
+      const v = this.vehicules.find(veh => veh.id === vehicule);
+      if (v) {
+        return `${v.immatriculation} - ${v.modele_info || 'Véhicule'}`;
+      }
+      return 'Véhicule #' + vehicule;
+    }
+    return 'Véhicule inconnu';
   }
 
   /**
@@ -589,12 +678,38 @@ export class PannesComponent implements OnInit, OnDestroy {
    * @param conducteurId ID du conducteur
    * @returns Label formaté du conducteur
    */
-  getConducteurLabel(conducteurId: number): string {
-    const conducteur = this.conducteurs.find(c => c.id === conducteurId);
-    if (conducteur) {
-      return `${conducteur.prenom} ${conducteur.nom}`;
+  getConducteurLabel(panne: Panne): string {
+    // Si conducteur_nom est fourni par le backend (PanneList), l'utiliser directement
+    if (panne.conducteur_nom) {
+      return panne.conducteur_nom;
     }
-    return 'Conducteur #' + conducteurId;
+    // Si conducteur est un objet (PanneDetail)
+    if (panne.conducteur && typeof panne.conducteur === 'object') {
+      const c = panne.conducteur as any;
+      if (c.prenom && c.nom) {
+        return `${c.prenom} ${c.nom}`;
+      }
+      if (c.nom_complet) {
+        return c.nom_complet;
+      }
+    }
+    // Si conducteur est un ID, chercher dans la liste
+    if (typeof panne.conducteur === 'number') {
+      const conducteur = this.conducteurs.find(c => c.id === panne.conducteur);
+      if (conducteur) {
+        return `${conducteur.prenom} ${conducteur.nom}`;
+      }
+      return 'Conducteur #' + panne.conducteur;
+    }
+    // Essayer avec conducteur_id
+    if (panne.conducteur_id) {
+      const conducteur = this.conducteurs.find(c => c.id === panne.conducteur_id);
+      if (conducteur) {
+        return `${conducteur.prenom} ${conducteur.nom}`;
+      }
+      return 'Conducteur #' + panne.conducteur_id;
+    }
+    return 'Conducteur inconnu';
   }
 
   /**
@@ -850,15 +965,18 @@ export class PannesComponent implements OnInit, OnDestroy {
   }
 
   /**
-   * Calcule le nombre de jours depuis le signalement de la panne
+   * Calcule le nombre de jours depuis la panne
    * @param panne La panne
    * @returns Nombre de jours
    */
   getJoursDepuisSignalement(panne: Panne): number {
-    if (!panne.date_signalement) return 0;
-    const dateSignalement = new Date(panne.date_signalement);
+    if (!panne.date_panne) return 0;
+    const datePanne = new Date(panne.date_panne);
     const aujourdhui = new Date();
-    return Math.floor((aujourdhui.getTime() - dateSignalement.getTime()) / (1000 * 60 * 60 * 24));
+    // Mettre les deux dates à minuit pour comparer seulement les jours
+    datePanne.setHours(0, 0, 0, 0);
+    aujourdhui.setHours(0, 0, 0, 0);
+    return Math.floor((aujourdhui.getTime() - datePanne.getTime()) / (1000 * 60 * 60 * 24));
   }
 
   /**
@@ -869,5 +987,58 @@ export class PannesComponent implements OnInit, OnDestroy {
   isEnRetard(panne: Panne): boolean {
     if (panne.statut === 'REPAREE' || panne.statut === 'NON_REPARABLE') return false;
     return this.getJoursDepuisSignalement(panne) > 7;
+  }
+
+  /**
+   * Calcule la durée de réparation (du signalement jusqu'à la réparation)
+   * @param panne La panne
+   * @returns Nombre de jours ou null si pas réparée
+   */
+  getDureeReparation(panne: Panne): number | null {
+    // Si le backend fournit déjà la durée, l'utiliser
+    if (panne.duree_reparation !== undefined && panne.duree_reparation !== null) {
+      return panne.duree_reparation;
+    }
+    
+    // Calculer seulement si la panne est réparée
+    if (panne.statut !== 'REPAREE') {
+      return null;
+    }
+    
+    // Calculer la durée entre date_panne et aujourd'hui
+    // (approximation car nous n'avons pas la date exacte de réparation)
+    const dateDebut = new Date(panne.date_panne);
+    const dateFin = new Date(); // Aujourd'hui
+    
+    // Normaliser à minuit pour calculer en jours complets
+    dateDebut.setHours(0, 0, 0, 0);
+    dateFin.setHours(0, 0, 0, 0);
+    
+    const dureeJours = Math.floor((dateFin.getTime() - dateDebut.getTime()) / (1000 * 60 * 60 * 24));
+    return dureeJours >= 0 ? dureeJours : null;
+  }
+
+  /**
+   * Fonction de comparaison pour les selects
+   * Force Angular à comparer les valeurs numériques correctement
+   */
+  compareById(a: any, b: any): boolean {
+    return a === b || Number(a) === Number(b);
+  }
+
+  /**
+   * Convertit une date ISO (ex: 2025-12-29T10:30:00Z) en format YYYY-MM-DD
+   * pour les inputs HTML de type date
+   */
+  private convertToDateInputFormat(dateString: string): string {
+    if (!dateString) return '';
+    
+    // Extraire uniquement la partie date (YYYY-MM-DD) depuis le format ISO
+    const date = new Date(dateString);
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    
+    return `${year}-${month}-${day}`;
   }
 }
