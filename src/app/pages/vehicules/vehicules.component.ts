@@ -74,22 +74,16 @@ export class VehiculesComponent implements OnInit {
   
 
   /** Objet contenant les données du formulaire d'ajout/édition */
-  formData: Vehicule = {
+  formData: any = {
     immatriculation: '',
     kilometrage_actuel: 0,
     mise_en_circulation: '',
     carburant: 'DIE',
-    modele: 0,
+    modele_id: 0,
     estDisponibilite: true,
     date_visite: '',
     date_vidange: ''
   };
-
-  /** 
-   * ID du modèle sélectionné - stocké séparément car app-form-field 
-   * peut écraser formData.modele avec le texte de l'option 
-   */
-  private selectedModeleId: number = 0;
 
   /** Dictionnaire stockant les messages d'erreur par champ */
   errors: { [key: string]: string } = {};
@@ -151,9 +145,13 @@ export class VehiculesComponent implements OnInit {
     observable.subscribe({
       next: (data) => {
         this.vehicules = data;
-        console.log('📋 Véhicules chargés:', data);
-        console.log('📋 date_visite du premier:', data[0]?.date_visite);
-        console.log('📋 date_vidange du premier:', data[0]?.date_vidange);
+        console.log('Véhicules chargés:', data);
+        if (data && data.length > 0) {
+          console.log('Premier véhicule complet:', JSON.stringify(data[0], null, 2));
+          console.log('Carburant du premier véhicule:', data[0]?.carburant);
+        }
+        console.log('date_visite du premier:', data[0]?.date_visite);
+        console.log('date_vidange du premier:', data[0]?.date_vidange);
         this.isLoading = false;
       },
       error: (error) => {
@@ -207,8 +205,8 @@ export class VehiculesComponent implements OnInit {
    * @param vehicule Le véhicule à modifier (version liste simplifiée)
    */
   openEditModal(vehicule: Vehicule) {
-    console.log('🔧 === DÉBUT ÉDITION ===');
-    console.log('🔧 Véhicule depuis liste:', JSON.stringify(vehicule, null, 2));
+    console.log('=== DÉBUT ÉDITION ===');
+    console.log('Véhicule depuis liste:', JSON.stringify(vehicule, null, 2));
     
     // Toujours charger les détails complets depuis l'API
     // car la liste ne contient pas tous les champs nécessaires
@@ -216,12 +214,12 @@ export class VehiculesComponent implements OnInit {
       this.isLoading = true;
       this.vehiculeService.getById(vehicule.id).subscribe({
         next: (detailedVehicule) => {
-          console.log('🔧 Véhicule détaillé depuis API:', JSON.stringify(detailedVehicule, null, 2));
+          console.log('Véhicule détaillé depuis API:', JSON.stringify(detailedVehicule, null, 2));
           this.prepareEditForm(detailedVehicule);
           this.isLoading = false;
         },
         error: (error) => {
-          console.error('❌ Erreur lors du chargement des détails:', error);
+          console.error('Erreur lors du chargement des détails:', error);
           this.errorMessage = 'Impossible de charger les détails du véhicule';
           this.isLoading = false;
         }
@@ -234,48 +232,39 @@ export class VehiculesComponent implements OnInit {
    * @param vehicule Le véhicule avec TOUS les champs
    */
   private prepareEditForm(vehicule: Vehicule) {
-    console.log('🔧 Préparation du formulaire...');
-    console.log('🔧 vehicule.modele:', vehicule.modele);
-    console.log('🔧 typeof vehicule.modele:', typeof vehicule.modele);
+    console.log('Préparation du formulaire...');
+    console.log('Véhicule reçu:', JSON.stringify(vehicule, null, 2));
     
     this.isEditMode = true;
     this.selectedVehicule = vehicule;
     
-    // Extraire l'ID du modèle correctement
-    let modeleId: number;
-    
+    // Extraire l'ID du modèle - le backend renvoie un objet modele
+    let modeleId: number = 0;
     if (typeof vehicule.modele === 'object' && vehicule.modele !== null) {
-      // Le modèle est un objet avec un ID
       modeleId = (vehicule.modele as any).id || 0;
-    } else {
-      // Le modèle est déjà un nombre (ou null/undefined)
-      modeleId = Number(vehicule.modele) || 0;
+    } else if (typeof vehicule.modele === 'number') {
+      modeleId = vehicule.modele;
     }
     
-    console.log('🔧 modeleId extrait:', modeleId);
+    console.log('modeleId extrait:', modeleId);
     
-    // Stocker l'ID du modèle dans une variable séparée pour éviter qu'il soit écrasé
-    this.selectedModeleId = modeleId;
-  
-    // Copie uniquement les champs éditables 
+    // Remplir formData avec modele_id comme attendu par le backend
+    // Note: Conversion en string car le select HTML utilise [value] qui retourne des strings
     this.formData = {
       id: vehicule.id,
       immatriculation: vehicule.immatriculation,
       kilometrage_actuel: vehicule.kilometrage_actuel,
       mise_en_circulation: vehicule.mise_en_circulation,
-      carburant: vehicule.carburant,
-      modele: modeleId,
+      carburant: vehicule.carburant || 'DIE',
+      modele_id: String(modeleId),  // Convertir en string pour le binding avec le select
       estDisponibilite: vehicule.estDisponibilite,
       date_visite: vehicule.date_visite || '',
       date_vidange: vehicule.date_vidange || ''
     };
     
-    console.log('🔧 formData.modele final:', this.formData.modele);
-    console.log('🔧 selectedModeleId sauvegardé:', this.selectedModeleId);
-    console.log('🔧 formData.mise_en_circulation:', this.formData.mise_en_circulation);
-    console.log('🔧 formData.carburant:', this.formData.carburant);
-    console.log('🔧 formData complet:', JSON.stringify(this.formData, null, 2));
-    console.log('🔧 === FIN ÉDITION ===');
+    console.log('formData préparé:', JSON.stringify(this.formData, null, 2));
+    console.log('=== FIN ÉDITION ===');
+    
     this.showModal = true;
   }
 
@@ -329,8 +318,12 @@ export class VehiculesComponent implements OnInit {
       this.errors['mise_en_circulation'] = 'Date de mise en circulation requise';
     }
     
-    if (!this.formData.modele || this.formData.modele === 0) {
-      this.errors['modele'] = 'Veuillez sélectionner un modèle';
+    if (!this.formData.carburant) {
+      this.errors['carburant'] = 'Type de carburant requis';
+    }
+    
+    if (!this.formData.modele_id || this.formData.modele_id === '' || this.formData.modele_id === '0') {
+      this.errors['modele_id'] = 'Veuillez sélectionner un modèle';
     }
     
     return Object.keys(this.errors).length === 0;
@@ -353,14 +346,13 @@ export class VehiculesComponent implements OnInit {
     this.errorMessage = '';
     this.successMessage = '';
 
-    // Nettoyer les données en ne gardant que les champs modifiables
-    // Utiliser selectedModeleId qui contient toujours l'ID numérique correct
+    // Nettoyer les données selon le schema.json
     const cleanData: any = {
       immatriculation: this.formData.immatriculation,
       kilometrage_actuel: Number(this.formData.kilometrage_actuel),
       mise_en_circulation: this.formData.mise_en_circulation,
       carburant: this.formData.carburant,
-      modele_id: this.selectedModeleId,
+      modele_id: Number(this.formData.modele_id),  // Conversion explicite en nombre
       estDisponibilite: this.formData.estDisponibilite
     };
     
@@ -372,14 +364,22 @@ export class VehiculesComponent implements OnInit {
       cleanData.date_vidange = this.formData.date_vidange;
     }
 
-    console.log(' Données à envoyer:', cleanData);
-    console.log(' Mode édition:', this.isEditMode);
-    console.log(' ID véhicule:', this.selectedVehicule?.id);
+    console.log('===== DEBUG SAUVEGARDE =====');
+    console.log('Données à envoyer:', JSON.stringify(cleanData, null, 2));
+    console.log('Type de modele_id:', typeof cleanData.modele_id);
+    console.log('Valeur de modele_id:', cleanData.modele_id);
+    console.log('Type de carburant:', typeof cleanData.carburant);
+    console.log('Valeur de carburant:', cleanData.carburant);
+    console.log('Mode édition:', this.isEditMode);
+    console.log('ID véhicule:', this.selectedVehicule?.id);
+    console.log('===========================');
 
     if (this.isEditMode && this.selectedVehicule?.id) {
       // MODE ÉDITION - Mise à jour d'un véhicule existant
       this.vehiculeService.update(this.selectedVehicule.id, cleanData).subscribe({
         next: (updated) => {
+          console.log('Véhicule mis à jour reçu du backend:', updated);
+          console.log('Carburant reçu:', updated.carburant);
           // Mettre à jour la liste locale avec les nouvelles données
           const index = this.vehicules.findIndex(v => v.id === updated.id);
           if (index !== -1) {
@@ -415,6 +415,8 @@ export class VehiculesComponent implements OnInit {
       // MODE CRÉATION - Ajout d'un nouveau véhicule
       this.vehiculeService.create(cleanData).subscribe({
         next: (newVehicule) => {
+          console.log('Nouveau véhicule créé reçu du backend:', newVehicule);
+          console.log('Carburant reçu:', newVehicule.carburant);
           // Ajouter le nouveau véhicule à la liste locale
           this.vehicules.push(newVehicule);
           this.successMessage = 'Véhicule créé avec succès!';
@@ -490,13 +492,26 @@ export class VehiculesComponent implements OnInit {
       kilometrage_actuel: 0,
       mise_en_circulation: '',
       carburant: 'DIE',
-      modele: 0,
+      modele_id: '',  // String vide pour correspondre au select
       estDisponibilite: true,
       date_visite: '',
       date_vidange: ''
     };
-    this.selectedModeleId = 0;
     this.errors = {};
+  }
+
+  /**
+   * Retourne le nom complet du carburant pour affichage
+   * @param carburant Le code du carburant (ESS, DIE, HYB)
+   * @returns Le nom complet du carburant
+   */
+  getCarburantLabel(carburant: string): string {
+    const labels: { [key: string]: string } = {
+      'ESS': 'ESSENCE',
+      'DIE': 'DIESEL',
+      'HYB': 'HYBRIDE'
+    };
+    return labels[carburant] || carburant;
   }
 
   /**
@@ -531,10 +546,17 @@ export class VehiculesComponent implements OnInit {
   getModeleLabel(vehicule: Vehicule): string {
     // Priorité 1: Utiliser modele_info (chaîne formatée renvoyée par le backend)
     if (vehicule.modele_info) {
+      console.log('Utilisation de modele_info pour le véhicule ID', vehicule.id, ':', vehicule.modele_info);
       return vehicule.modele_info;
     }
     
-    // Priorité 2: Chercher dans la liste des modèles chargés
+    // Priorité 2: Si modele est un objet (retourné après update)
+    if (typeof vehicule.modele === 'object' && vehicule.modele !== null) {
+      const modeleObj = vehicule.modele as any;
+      return `${modeleObj.marque} - ${modeleObj.designation}`;
+    }
+    
+    // Priorité 3: Chercher dans la liste des modèles chargés si modele est un ID
     if (typeof vehicule.modele === 'number') {
       const modele = this.modeles.find(m => m.id === vehicule.modele);
       if (modele) {

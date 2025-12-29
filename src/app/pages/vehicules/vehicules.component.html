@@ -74,9 +74,10 @@
             <td class="px-4 py-3">{{ getModeleLabel(vehicule) }}</td>
             <td class="px-4 py-3">{{ vehicule.kilometrage_actuel }} km</td>
             <td class="px-4 py-3">
-              <app-badge [color]="getCarburantBadgeColor(vehicule.carburant)">
-                {{ vehicule.carburant }}
+              <app-badge *ngIf="vehicule.carburant" [color]="getCarburantBadgeColor(vehicule.carburant)">
+                {{ getCarburantLabel(vehicule.carburant) }}
               </app-badge>
+              <span *ngIf="!vehicule.carburant" class="text-gray-400 dark:text-gray-500">Non spécifié</span>
             </td>
             <td class="px-4 py-3">
               <app-badge [color]="getDisponibilityBadgeColor(vehicule.estDisponibilite)">
@@ -136,11 +137,11 @@
       label="Modèle"
       type="select"
       [required]="true"
-      [(ngModel)]="formData.modele"
-      [error]="errors['modele']"
+      [(ngModel)]="formData.modele_id"
+      [error]="errors['modele_id']"
     >
-      <option [ngValue]="0" disabled>Sélectionner un modèle</option>
-      <option *ngFor="let modele of modeles" [ngValue]="modele.id">
+      <option value="" disabled>Sélectionner un modèle</option>
+      <option *ngFor="let modele of modeles" [value]="modele.id">
         {{ modele.marque }} - {{ modele.designation }} ({{ modele.type_vehicule }})
       </option>
     </app-form-field>
@@ -165,6 +166,7 @@
     <app-form-field
       label="Type de Carburant"
       type="select"
+      [required]="true"
       [(ngModel)]="formData.carburant"
     >
       <option value="ESS">Essence</option>
