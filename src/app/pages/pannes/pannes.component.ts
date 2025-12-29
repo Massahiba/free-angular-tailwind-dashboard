@@ -367,12 +367,12 @@ export class PannesComponent implements OnInit, OnDestroy {
     this.errors = {};
     
     // Validation du véhicule
-    if (!this.formData.vehicule || this.formData.vehicule <= 0) {
+    if (!this.formData.vehicule || typeof this.formData.vehicule !== 'number' || this.formData.vehicule <= 0) {
       this.errors['vehicule'] = 'Le véhicule est requis';
     }
     
     // Validation du conducteur
-    if (!this.formData.conducteur || this.formData.conducteur <= 0) {
+    if (!this.formData.conducteur || typeof this.formData.conducteur !== 'number' || this.formData.conducteur <= 0) {
       this.errors['conducteur'] = 'Le conducteur est requis';
     }
     
@@ -714,8 +714,8 @@ export class PannesComponent implements OnInit, OnDestroy {
    */
   private resetForm() {
     this.formData = {
-      vehicule: 0,
-      conducteur: 0,
+      vehicule: null as any,
+      conducteur: null as any,
       type_panne: 'MOTEUR',
       gravite: 'MOYENNE',
       description: '',

@@ -76,6 +76,7 @@ export class PanneService {
     // Si la panne contient une facture PDF, envoyer en FormData
     if (panne.facture && panne.facture instanceof File) {
       const formData = new FormData();
+      // POST utilise 'vehicule' et 'conducteur' (sans _id)
       formData.append('vehicule', panne.vehicule.toString());
       formData.append('conducteur', panne.conducteur.toString());
       formData.append('type_panne', panne.type_panne);
@@ -90,15 +91,28 @@ export class PanneService {
       return this.http.post<Panne>(this.apiUrl + '/', formData);
     }
     
-    return this.http.post<Panne>(this.apiUrl + '/', panne);
+    // POST utilise 'vehicule' et 'conducteur' (sans _id) selon PanneCreate du schema
+    const payload = {
+      vehicule: panne.vehicule,
+      conducteur: panne.conducteur,
+      type_panne: panne.type_panne,
+      gravite: panne.gravite,
+      description: panne.description,
+      date_panne: panne.date_panne,
+      lieu_panne: panne.lieu_panne,
+      statut: panne.statut,
+      garage: panne.garage
+    };
+    
+    return this.http.post<Panne>(this.apiUrl + '/', payload);
   }
 
   updatePanne(id: number, panne: PannePayload): Observable<Panne> {
     // Si la panne contient une facture PDF, envoyer en FormData
     if (panne.facture && panne.facture instanceof File) {
       const formData = new FormData();
-      formData.append('vehicule', panne.vehicule.toString());
-      formData.append('conducteur', panne.conducteur.toString());
+      formData.append('vehicule_id', panne.vehicule.toString());
+      formData.append('conducteur_id', panne.conducteur.toString());
       formData.append('type_panne', panne.type_panne);
       formData.append('gravite', panne.gravite);
       formData.append('description', panne.description);
@@ -111,7 +125,20 @@ export class PanneService {
       return this.http.put<Panne>(`${this.apiUrl}/${id}/`, formData);
     }
     
-    return this.http.put<Panne>(`${this.apiUrl}/${id}/`, panne);
+    // Mapper les champs pour correspondre au backend Django
+    const payload = {
+      vehicule_id: panne.vehicule,
+      conducteur_id: panne.conducteur,
+      type_panne: panne.type_panne,
+      gravite: panne.gravite,
+      description: panne.description,
+      date_panne: panne.date_panne,
+      lieu_panne: panne.lieu_panne,
+      statut: panne.statut,
+      garage: panne.garage
+    };
+    
+    return this.http.put<Panne>(`${this.apiUrl}/${id}/`, payload);
   }
 
   update(id: number, panne: PannePayload): Observable<Panne> {
