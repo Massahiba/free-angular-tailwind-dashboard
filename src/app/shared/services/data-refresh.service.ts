@@ -47,7 +47,7 @@ export class DataRefreshService {
    * (ex: après création d'une mission qui change la disponibilité)
    */
   notifyConducteurChange(): void {
-    console.log('[DataRefreshService] Notification: Conducteurs modifiés');
+    console.log('📢 [DataRefreshService] Notification: Conducteurs modifiés');
     this.conducteurRefresh$.next();
   }
 
@@ -55,7 +55,7 @@ export class DataRefreshService {
    * Notifie tous les composants d'écoute que les missions ont changé
    */
   notifyMissionChange(): void {
-    console.log(' [DataRefreshService] Notification: Missions modifiées');
+    console.log('📢 [DataRefreshService] Notification: Missions modifiées');
     this.missionRefresh$.next();
   }
 
@@ -63,7 +63,7 @@ export class DataRefreshService {
    * Notifie tous les composants d'écoute que les véhicules ont changé
    */
   notifyVehiculeChange(): void {
-    console.log(' [DataRefreshService] Notification: Véhicules modifiés');
+    console.log('📢 [DataRefreshService] Notification: Véhicules modifiés');
     this.vehiculeRefresh$.next();
   }
 }

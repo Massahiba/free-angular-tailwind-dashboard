@@ -46,6 +46,12 @@ export class MissionsComponent implements OnInit, OnDestroy {
   };
 
   errors: { [key: string]: string } = {};
+  
+  /** Message de succès */
+  successMessage: string = '';
+  
+  /** Message d'erreur global */
+  errorMessage: string = '';
 
   constructor(
     private missionService: MissionService,
@@ -123,6 +129,24 @@ export class MissionsComponent implements OnInit, OnDestroy {
   }
 
   /**
+   * Charge uniquement les véhicules disponibles pour la création de mission
+   * Un véhicule est disponible s'il n'a pas de mission en cours ET pas de panne grave/critique
+   */
+  loadVehiculesDisponibles() {
+    this.vehiculeService.getDisponibles()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (vehicules) => {
+          this.vehicules = vehicules;
+          console.log('✅ Véhicules disponibles chargés:', this.vehicules.length);
+        },
+        error: (error) => {
+          console.error('❌ Erreur chargement véhicules disponibles:', error);
+        }
+      });
+  }
+
+  /**
    * Filtre les missions selon le terme de recherche
    */
   get filtered() {
@@ -132,7 +156,9 @@ export class MissionsComponent implements OnInit, OnDestroy {
       m.lieu.toLowerCase().includes(term) ||
       m.chef_mission.toLowerCase().includes(term) ||
       m.direction_libelle?.toLowerCase().includes(term) ||
-      m.vehicule_immat?.toLowerCase().includes(term)
+      m.vehicule_immat?.toLowerCase().includes(term) ||
+      m.conducteur_nom?.toLowerCase().includes(term) ||
+      m.conducteur_prenom?.toLowerCase().includes(term)
     );
   }
 
@@ -142,8 +168,9 @@ export class MissionsComponent implements OnInit, OnDestroy {
   openCreateModal() {
     this.isEditMode = false;
     this.resetForm();
-    // Charger uniquement les conducteurs disponibles pour une nouvelle mission
+    // Charger uniquement les conducteurs et véhicules disponibles pour une nouvelle mission
     this.loadConducteursDisponibles();
+    this.loadVehiculesDisponibles();
     this.showModal = true;
   }
 
@@ -157,13 +184,17 @@ export class MissionsComponent implements OnInit, OnDestroy {
     this.isEditMode = true;
     this.selectedMission = mission;
 
-    // Pour l'édition, charger tous les conducteurs (y compris celui déjà assigné)
-    this.conducteurService.getAll()
+    // Pour l'édition, charger tous les conducteurs et véhicules (y compris ceux déjà assignés)
+    forkJoin({
+      conducteurs: this.conducteurService.getAll(),
+      vehicules: this.vehiculeService.getAll()
+    })
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (conducteurs) => {
-          this.conducteurs = conducteurs;
-          console.log('✅ Tous les conducteurs chargés pour édition');
+        next: (data) => {
+          this.conducteurs = data.conducteurs;
+          this.vehicules = data.vehicules;
+          console.log('✅ Tous les conducteurs et véhicules chargés pour édition');
         }
       });
 
@@ -279,11 +310,14 @@ export class MissionsComponent implements OnInit, OnDestroy {
             this.loadData(); // Recharger toutes les données (missions + conducteurs mis à jour)
             this.dataRefreshService.notifyConducteurChange(); // Notifier les autres composants
             this.closeModal();
+            this.successMessage = 'Mission modifiée avec succès !';
+            setTimeout(() => this.successMessage = '', 3000);
             console.log('🔄 Disponibilité du conducteur mise à jour automatiquement');
           },
           error: (error) => {
             console.error('❌ Erreur modification:', error);
-            alert('Erreur lors de la modification de la mission');
+            this.errorMessage = 'Erreur lors de la modification de la mission';
+            setTimeout(() => this.errorMessage = '', 5000);
           }
         });
     } else {
@@ -296,11 +330,14 @@ export class MissionsComponent implements OnInit, OnDestroy {
             this.loadData(); // Recharger toutes les données (missions + conducteurs mis à jour)
             this.dataRefreshService.notifyConducteurChange(); // Notifier les autres composants
             this.closeModal();
+            this.successMessage = 'Mission créée avec succès !';
+            setTimeout(() => this.successMessage = '', 3000);
             console.log('🔄 Disponibilité du conducteur mise à jour automatiquement');
           },
           error: (error) => {
             console.error('❌ Erreur création:', error);
-            alert('Erreur lors de la création de la mission');
+            this.errorMessage = 'Erreur lors de la création de la mission';
+            setTimeout(() => this.errorMessage = '', 5000);
           }
         });
     }
@@ -328,11 +365,14 @@ export class MissionsComponent implements OnInit, OnDestroy {
           this.loadData(); // Recharger toutes les données (missions + conducteurs mis à jour)
           this.dataRefreshService.notifyConducteurChange(); // Notifier les autres composants
           this.closeDeleteModal();
+          this.successMessage = 'Mission supprimée avec succès !';
+          setTimeout(() => this.successMessage = '', 3000);
           console.log('🔄 Disponibilité du conducteur mise à jour automatiquement');
         },
         error: (error) => {
           console.error('❌ Erreur suppression:', error);
-          alert('Erreur lors de la suppression de la mission');
+          this.errorMessage = 'Erreur lors de la suppression de la mission';
+          setTimeout(() => this.errorMessage = '', 5000);
           this.closeDeleteModal();
         }
       });
