@@ -53,6 +53,13 @@ export class PannesComponent implements OnInit, OnDestroy {
   /** Terme de recherche entré par l'utilisateur */
   searchTerm: string = '';
   
+  /** 
+   * Objet pour tracker l'affichage des dates de réparation
+   * Clé = ID de la panne, Valeur = true si date visible, false sinon
+   * Exemple: { 5: true, 12: false } => date visible pour panne ID 5
+   */
+  datesReparationVisibles: { [panneId: number]: boolean } = {};
+  
   /** Filtre par véhicule sélectionné (0 = tous les véhicules) */
   selectedVehiculeFilter: number = 0;
   
@@ -230,6 +237,14 @@ export class PannesComponent implements OnInit, OnDestroy {
           
           this.isLoading = false;
           console.log(' Pannes chargées:', this.pannes.length, 'pannes');
+          
+          // DEBUG : Afficher les factures pour vérifier si elles sont retournées
+          console.log('🔍 DEBUG FACTURES:');
+          this.pannes.forEach((p, index) => {
+            if (p.facture) {
+              console.log(`  Panne #${p.id} - Facture: ${p.facture}`);
+            }
+          });
         },
         error: (error: any) => {
           console.error(' Erreur lors du chargement:', error);
@@ -1016,6 +1031,38 @@ export class PannesComponent implements OnInit, OnDestroy {
     
     const dureeJours = Math.floor((dateFin.getTime() - dateDebut.getTime()) / (1000 * 60 * 60 * 24));
     return dureeJours >= 0 ? dureeJours : null;
+  }
+
+  /**
+   * Bascule l'affichage de la date de réparation pour une panne donnée.
+   * 
+   * FONCTIONNEMENT :
+   * ----------------
+   * 1. Reçoit l'ID de la panne dont on veut voir/cacher la date de réparation
+   * 2. Vérifie l'état actuel (visible ou caché) dans datesReparationVisibles
+   * 3. Inverse l'état : si visible -> caché, si caché -> visible
+   * 4. Met à jour l'objet datesReparationVisibles
+   * 
+   * EXEMPLE :
+   * - Avant: datesReparationVisibles = { 5: true }
+   * - Appel: toggleDateReparation(5)
+   * - Après: datesReparationVisibles = { 5: false }
+   * 
+   * @param panneId - L'ID de la panne concernée
+   */
+  toggleDateReparation(panneId: number): void {
+    // Inverse l'état : si true devient false, si false (ou undefined) devient true
+    this.datesReparationVisibles[panneId] = !this.datesReparationVisibles[panneId];
+  }
+
+  /**
+   * Vérifie si la date de réparation est visible pour une panne donnée.
+   * 
+   * @param panneId - L'ID de la panne à vérifier
+   * @returns true si la date est visible, false sinon
+   */
+  isDateReparationVisible(panneId: number): boolean {
+    return this.datesReparationVisibles[panneId] || false;
   }
 
   /**
