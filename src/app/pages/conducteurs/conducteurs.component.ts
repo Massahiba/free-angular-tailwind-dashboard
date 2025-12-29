@@ -1,7 +1,10 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 import { ConducteurService, Conducteur } from '../../shared/services/conducteur.service';
+import { DataRefreshService } from '../../shared/services/data-refresh.service';
 import { PageBreadcrumbComponent } from '../../shared/components/common/page-breadcrumb/page-breadcrumb.component';
 import { ComponentCardComponent } from '../../shared/components/common/component-card/component-card.component';
 import { BadgeComponent } from '../../shared/components/ui/badge/badge.component';
@@ -15,7 +18,8 @@ import { FormFieldComponent } from '../../shared/components/ui/form-field/form-f
   templateUrl: './conducteurs.component.html',
   styles: ``
 })
-export class ConducteursComponent implements OnInit {
+export class ConducteursComponent implements OnInit, OnDestroy {
+  private destroy$ = new Subject<void>();
 
   conducteurs: Conducteur[] = [];
   searchTerm: string = '';
@@ -45,10 +49,33 @@ export class ConducteursComponent implements OnInit {
 
   errors: { [key: string]: string } = {};
 
-  constructor(private conducteurService: ConducteurService) {}
+  constructor(
+    private conducteurService: ConducteurService,
+    private dataRefreshService: DataRefreshService
+  ) {}
 
   ngOnInit() {
     this.loadData();
+    
+    // Écouter les changements de conducteurs depuis d'autres composants
+    this.dataRefreshService.onConducteurRefresh
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(() => {
+        console.log('🔔 [ConducteursComponent] Notification reçue: Rechargement des conducteurs');
+        this.loadData();
+      });
+    
+    // Rafraîchir automatiquement la liste toutes les 5 minutes
+    // pour détecter les changements de disponibilité (missions terminées)
+    setInterval(() => {
+      console.log('🔄 [ConducteursComponent] Rafraîchissement automatique (5 min)');
+      this.loadData();
+    }, 5 * 60 * 1000); // 5 minutes
+  }
+
+  ngOnDestroy() {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   /**

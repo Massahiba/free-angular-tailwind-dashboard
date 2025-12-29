@@ -1,146 +1,380 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { MissionService } from '../../shared/services/mission.service';
+import { Subject, forkJoin } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
+import { MissionService, MissionList, MissionDetail, MissionPayload } from '../../shared/services/mission.service';
+import { VehiculeService, Vehicule } from '../../shared/services/vehicule.service';
+import { ConducteurService, Conducteur } from '../../shared/services/conducteur.service';
+import { DirectionService, Direction } from '../../shared/services/direction.service';
+import { DataRefreshService } from '../../shared/services/data-refresh.service';
 import { PageBreadcrumbComponent } from '../../shared/components/common/page-breadcrumb/page-breadcrumb.component';
 import { ComponentCardComponent } from '../../shared/components/common/component-card/component-card.component';
 import { ModalComponent } from '../../shared/components/ui/modal/modal.component';
-import { FormFieldComponent } from '../../shared/components/ui/form-field/form-field.component';
-
-interface Mission {
-  id?: number;
-  date_debut: string;
-  date_fin: string;
-  chef_mission: string;
-  lieu: string;
-  direction_id: number;
-  conducteur_id: number;
-  vehicule_id: number;
-}
 
 @Component({
   selector: 'app-missions',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageBreadcrumbComponent, ComponentCardComponent, ModalComponent, FormFieldComponent],
+  imports: [CommonModule, FormsModule, PageBreadcrumbComponent, ComponentCardComponent, ModalComponent],
   templateUrl: './missions.component.html',
   styles: ``
 })
-export class MissionsComponent implements OnInit {
+export class MissionsComponent implements OnInit, OnDestroy {
+  private destroy$ = new Subject<void>();
 
-  missions: Mission[] = [];
+  missions: MissionList[] = [];
+  vehicules: Vehicule[] = [];
+  conducteurs: Conducteur[] = [];
+  directions: Direction[] = [];
+
   searchTerm: string = '';
   isLoading: boolean = false;
 
   showModal: boolean = false;
   showDeleteModal: boolean = false;
   isEditMode: boolean = false;
-  selectedMission: Mission | null = null;
+  selectedMission: MissionList | null = null;
 
-  formData: Mission = {
+  formData: MissionPayload = {
     date_debut: '',
     date_fin: '',
     chef_mission: '',
     lieu: '',
-    direction_id: 1,
-    conducteur_id: 1,
-    vehicule_id: 1
+    direction_id: 0,
+    conducteur_id: 0,
+    vehicule_id: 0
   };
 
   errors: { [key: string]: string } = {};
 
-  constructor(private missionService: MissionService) {}
+  constructor(
+    private missionService: MissionService,
+    private vehiculeService: VehiculeService,
+    private conducteurService: ConducteurService,
+    private directionService: DirectionService,
+    private dataRefreshService: DataRefreshService
+  ) {}
 
   ngOnInit() {
     this.loadData();
+    
+    // Rafraîchir automatiquement la liste toutes les 5 minutes
+    // pour s'assurer que la disponibilité des conducteurs est à jour
+    setInterval(() => {
+      console.log('🔄 [MissionsComponent] Rafraîchissement automatique (5 min)');
+      this.loadData();
+    }, 5 * 60 * 1000); // 5 minutes
   }
 
+  ngOnDestroy() {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  /**
+   * Charge toutes les données nécessaires (missions, véhicules, conducteurs, directions)
+   */
   loadData() {
     this.isLoading = true;
-    this.missions = this.missionService.getAll();
-    this.isLoading = false;
+
+    forkJoin({
+      missions: this.missionService.getAll(),
+      vehicules: this.vehiculeService.getAll(),
+      conducteurs: this.conducteurService.getAll(), // Tous les conducteurs pour affichage
+      directions: this.directionService.getAll()
+    })
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (data) => {
+          this.missions = data.missions;
+          this.vehicules = data.vehicules;
+          this.conducteurs = data.conducteurs;
+          this.directions = data.directions;
+          this.isLoading = false;
+
+          console.log('✅ Missions chargées:', this.missions);
+          console.log('✅ Véhicules chargés:', this.vehicules.length);
+          console.log('✅ Conducteurs chargés:', this.conducteurs.length);
+          console.log('✅ Directions chargées:', this.directions.length);
+        },
+        error: (error) => {
+          console.error('❌ Erreur chargement données:', error);
+          this.isLoading = false;
+        }
+      });
   }
 
+  /**
+   * Charge uniquement les conducteurs disponibles pour la création de mission
+   * Un conducteur est disponible s'il n'a pas de mission en cours
+   */
+  loadConducteursDisponibles() {
+    this.conducteurService.getDisponibles()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (conducteurs) => {
+          this.conducteurs = conducteurs;
+          console.log('✅ Conducteurs disponibles chargés:', this.conducteurs.length);
+        },
+        error: (error) => {
+          console.error('❌ Erreur chargement conducteurs disponibles:', error);
+        }
+      });
+  }
+
+  /**
+   * Filtre les missions selon le terme de recherche
+   */
   get filtered() {
     if (!this.searchTerm) return this.missions;
+    const term = this.searchTerm.toLowerCase();
     return this.missions.filter(m =>
-      m.lieu.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
-      m.chef_mission.toLowerCase().includes(this.searchTerm.toLowerCase())
+      m.lieu.toLowerCase().includes(term) ||
+      m.chef_mission.toLowerCase().includes(term) ||
+      m.direction_libelle?.toLowerCase().includes(term) ||
+      m.vehicule_immat?.toLowerCase().includes(term)
     );
   }
 
+  /**
+   * Ouvre le modal de création
+   */
   openCreateModal() {
     this.isEditMode = false;
     this.resetForm();
+    // Charger uniquement les conducteurs disponibles pour une nouvelle mission
+    this.loadConducteursDisponibles();
     this.showModal = true;
   }
 
-  openEditModal(mission: Mission) {
+  /**
+   * Ouvre le modal d'édition
+   * Charge d'abord les détails complets de la mission
+   */
+  openEditModal(mission: MissionList) {
+    if (!mission.id) return;
+
     this.isEditMode = true;
     this.selectedMission = mission;
-    this.formData = { ...mission };
-    this.showModal = true;
+
+    // Pour l'édition, charger tous les conducteurs (y compris celui déjà assigné)
+    this.conducteurService.getAll()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (conducteurs) => {
+          this.conducteurs = conducteurs;
+          console.log('✅ Tous les conducteurs chargés pour édition');
+        }
+      });
+
+    // Charger les détails complets de la mission
+    this.missionService.getMissionById(mission.id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (missionDetail) => {
+          this.openEditModalWithData(missionDetail);
+        },
+        error: (error) => {
+          console.error('❌ Erreur chargement mission:', error);
+        }
+      });
   }
 
+  /**
+   * Pré-remplit le formulaire avec les données de la mission
+   */
+  private openEditModalWithData(mission: MissionDetail) {
+    this.formData = {
+      date_debut: this.convertToDateInputFormat(mission.date_debut),
+      date_fin: this.convertToDateInputFormat(mission.date_fin),
+      chef_mission: mission.chef_mission,
+      lieu: mission.lieu,
+      direction_id: mission.direction?.id || 0,
+      conducteur_id: mission.conducteur?.id || 0,
+      vehicule_id: mission.vehicule?.id || 0
+    };
+
+    this.showModal = true;
+
+    console.log('📝 Formulaire pré-rempli:', this.formData);
+  }
+
+  /**
+   * Convertit une date ISO en format YYYY-MM-DD pour les inputs HTML
+   */
+  convertToDateInputFormat(dateString: string): string {
+    if (!dateString) return '';
+    const date = new Date(dateString);
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  /**
+   * Valide le formulaire
+   */
   validateForm(): boolean {
     this.errors = {};
-    if (!this.formData.date_debut) this.errors['date_debut'] = 'Date de début requise';
-    if (!this.formData.date_fin) this.errors['date_fin'] = 'Date de fin requise';
-    if (!this.formData.chef_mission.trim()) this.errors['chef_mission'] = 'Chef de mission requis';
-    if (!this.formData.lieu.trim()) this.errors['lieu'] = 'Lieu requis';
+
+    if (!this.formData.date_debut) {
+      this.errors['date_debut'] = 'Date de début requise';
+    }
+    if (!this.formData.date_fin) {
+      this.errors['date_fin'] = 'Date de fin requise';
+    }
+    if (!this.formData.chef_mission.trim()) {
+      this.errors['chef_mission'] = 'Chef de mission requis';
+    }
+    if (!this.formData.lieu.trim()) {
+      this.errors['lieu'] = 'Lieu requis';
+    }
+    if (!this.formData.direction_id || this.formData.direction_id === 0) {
+      this.errors['direction_id'] = 'Direction requise';
+    }
+    if (!this.formData.conducteur_id || this.formData.conducteur_id === 0) {
+      this.errors['conducteur_id'] = 'Conducteur requis';
+    }
+    if (!this.formData.vehicule_id || this.formData.vehicule_id === 0) {
+      this.errors['vehicule_id'] = 'Véhicule requis';
+    }
+
+    // Validation des dates
+    if (this.formData.date_debut && this.formData.date_fin) {
+      const debut = new Date(this.formData.date_debut);
+      const fin = new Date(this.formData.date_fin);
+      if (fin < debut) {
+        this.errors['date_fin'] = 'La date de fin doit être après la date de début';
+      }
+    }
+
     return Object.keys(this.errors).length === 0;
   }
 
+  /**
+   * Sauvegarde les données (création ou modification)
+   */
   saveData() {
-    if (!this.validateForm()) return;
+    if (!this.validateForm()) {
+      console.log('❌ Validation échouée:', this.errors);
+      return;
+    }
+
+    // Convertir les dates en format ISO avec heure
+    const payload: MissionPayload = {
+      ...this.formData,
+      date_debut: new Date(this.formData.date_debut + 'T00:00:00').toISOString(),
+      date_fin: new Date(this.formData.date_fin + 'T23:59:59').toISOString()
+    };
+
+    console.log('💾 Payload envoyé:', payload);
 
     if (this.isEditMode && this.selectedMission?.id) {
-      this.missionService.update(this.selectedMission.id, this.formData);
-      this.missions = this.missions.map(m =>
-        m.id === this.selectedMission?.id ? { ...this.formData, id: m.id } : m
-      );
-      alert('Mission modifiée avec succès!');
+      // Modification
+      this.missionService.updateMission(this.selectedMission.id, payload)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (updatedMission) => {
+            console.log('✅ Mission modifiée:', updatedMission);
+            this.loadData(); // Recharger toutes les données (missions + conducteurs mis à jour)
+            this.dataRefreshService.notifyConducteurChange(); // Notifier les autres composants
+            this.closeModal();
+            console.log('🔄 Disponibilité du conducteur mise à jour automatiquement');
+          },
+          error: (error) => {
+            console.error('❌ Erreur modification:', error);
+            alert('Erreur lors de la modification de la mission');
+          }
+        });
     } else {
-      this.missionService.create(this.formData);
-      this.missions.push({ ...this.formData, id: Math.max(...this.missions.map(m => m.id || 0), 0) + 1 });
-      alert('Mission créée avec succès!');
+      // Création
+      this.missionService.createMission(payload)
+        .pipe(takeUntil(this.destroy$))
+        .subscribe({
+          next: (newMission) => {
+            console.log('✅ Mission créée:', newMission);
+            this.loadData(); // Recharger toutes les données (missions + conducteurs mis à jour)
+            this.dataRefreshService.notifyConducteurChange(); // Notifier les autres composants
+            this.closeModal();
+            console.log('🔄 Disponibilité du conducteur mise à jour automatiquement');
+          },
+          error: (error) => {
+            console.error('❌ Erreur création:', error);
+            alert('Erreur lors de la création de la mission');
+          }
+        });
     }
-    this.closeModal();
   }
 
-  openDeleteModal(mission: Mission) {
+  /**
+   * Ouvre le modal de confirmation de suppression
+   */
+  openDeleteModal(mission: MissionList) {
     this.selectedMission = mission;
     this.showDeleteModal = true;
   }
 
+  /**
+   * Supprime la mission
+   */
   deleteData() {
-    if (this.selectedMission?.id) {
-      this.missionService.delete(this.selectedMission.id);
-      this.missions = this.missions.filter(m => m.id !== this.selectedMission?.id);
-      alert('Mission supprimée avec succès!');
-      this.closeDeleteModal();
-    }
+    if (!this.selectedMission?.id) return;
+
+    this.missionService.deleteMission(this.selectedMission.id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          console.log('✅ Mission supprimée');
+          this.loadData(); // Recharger toutes les données (missions + conducteurs mis à jour)
+          this.dataRefreshService.notifyConducteurChange(); // Notifier les autres composants
+          this.closeDeleteModal();
+          console.log('🔄 Disponibilité du conducteur mise à jour automatiquement');
+        },
+        error: (error) => {
+          console.error('❌ Erreur suppression:', error);
+          alert('Erreur lors de la suppression de la mission');
+          this.closeDeleteModal();
+        }
+      });
   }
 
+  /**
+   * Ferme le modal d'édition/création
+   */
   closeModal() {
     this.showModal = false;
     this.resetForm();
   }
 
+  /**
+   * Ferme le modal de suppression
+   */
   closeDeleteModal() {
     this.showDeleteModal = false;
     this.selectedMission = null;
   }
 
+  /**
+   * Réinitialise le formulaire
+   */
   private resetForm() {
     this.formData = {
       date_debut: '',
       date_fin: '',
       chef_mission: '',
       lieu: '',
-      direction_id: 1,
-      conducteur_id: 1,
-      vehicule_id: 1
+      direction_id: 0,
+      conducteur_id: 0,
+      vehicule_id: 0
     };
     this.errors = {};
+    this.selectedMission = null;
+  }
+
+  /**
+   * Fonction de comparaison pour les selects
+   */
+  compareById(item1: any, item2: any): boolean {
+    return item1 && item2 && item1 === item2;
   }
 }
