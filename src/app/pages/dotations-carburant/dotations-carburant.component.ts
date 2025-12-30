@@ -50,9 +50,6 @@ export class DotationsCarburantComponent implements OnInit, OnDestroy {
   /** Liste des missions disponibles pour le select */
   missions: MissionList[] = [];
   
-  /** Terme de recherche saisi par l'utilisateur */
-  searchTerm: string = '';
-  
   /** Indicateur de chargement (affiche un spinner pendant les requêtes) */
   isLoading: boolean = false;
   
@@ -62,11 +59,27 @@ export class DotationsCarburantComponent implements OnInit, OnDestroy {
   /** Message de succès */
   successMessage: string = '';
   
-  /** Filtre par véhicule (null = tous) */
-  selectedVehiculeFilter: number | null = null;
+  /** Filtre par véhicule (0 = tous) */
+  private _selectedVehiculeFilter: number = 0;
   
-  /** Filtre par type de dotation ('' = toutes) */
-  selectedTypeFilter: string = '';
+  /** Filtre par type de dotation ('ALL' = toutes) */
+  private _selectedTypeFilter: string = 'ALL';
+
+  get selectedVehiculeFilter(): number {
+    return this._selectedVehiculeFilter;
+  }
+  
+  set selectedVehiculeFilter(value: number) {
+    this._selectedVehiculeFilter = Number(value);
+  }
+
+  get selectedTypeFilter(): string {
+    return this._selectedTypeFilter;
+  }
+  
+  set selectedTypeFilter(value: string) {
+    this._selectedTypeFilter = value;
+  }
 
   // ============================================================
   //  CONTRÔLE DES MODALES
@@ -161,14 +174,15 @@ export class DotationsCarburantComponent implements OnInit, OnDestroy {
   get filtered(): DotationCarburant[] {
     let result = this.dotations;
 
-    // Filtre par type de dotation
-    if (this.selectedTypeFilter && this.selectedTypeFilter !== '') {
+    // Filtre par type de dotation (ALL = tous)
+    if (this.selectedTypeFilter && this.selectedTypeFilter !== 'ALL') {
       result = result.filter(d => d.type_dotation === this.selectedTypeFilter);
     }
 
-    // Filtre par véhicule
-    if (this.selectedVehiculeFilter !== null) {
-      result = result.filter(d => d.vehicule === this.selectedVehiculeFilter);
+    // Filtre par véhicule (0 = tous)
+    if (this.selectedVehiculeFilter && this.selectedVehiculeFilter !== 0) {
+      const vehiculeFilterId = Number(this.selectedVehiculeFilter);
+      result = result.filter(d => Number(d.vehicule) === vehiculeFilterId);
     }
 
     return result;
