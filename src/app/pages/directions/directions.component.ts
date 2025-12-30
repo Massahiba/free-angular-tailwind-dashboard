@@ -33,6 +33,12 @@ export class DirectionsComponent implements OnInit {
   /** Indicateur de chargement (affiche un spinner pendant les requêtes) */
   isLoading: boolean = false;
 
+  /** Colonne de tri actuelle */
+  sortColumn: string = 'libelle';
+  
+  /** Direction du tri (asc = ascendant, desc = descendant) */
+  sortDirection: 'asc' | 'desc' = 'asc';
+
   // ============================================================
   //  CONTRÔLE DES MODALES
   // ============================================================
@@ -116,10 +122,40 @@ export class DirectionsComponent implements OnInit {
    * @returns Liste filtrée des directions
    */
   get filtered() {
-    if (!this.searchTerm) return this.directions;
-    return this.directions.filter(d =>
-      d.libelle.toLowerCase().includes(this.searchTerm.toLowerCase())
-    );
+    let result = this.directions;
+    
+    if (this.searchTerm) {
+      result = result.filter(d =>
+        d.libelle.toLowerCase().includes(this.searchTerm.toLowerCase())
+      );
+    }
+    
+    return this.sortData(result);
+  }
+
+  sortData(data: Direction[]): Direction[] {
+    return [...data].sort((a, b) => {
+      let comparison = 0;
+
+      switch (this.sortColumn) {
+        case 'libelle':
+          comparison = a.libelle.localeCompare(b.libelle);
+          break;
+        default:
+          comparison = 0;
+      }
+
+      return this.sortDirection === 'asc' ? comparison : -comparison;
+    });
+  }
+
+  changeSortColumn(column: string) {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
   }
 
   // ============================================================

@@ -33,6 +33,10 @@ export class ModelesComponent implements OnInit {
   
   /** Indicateur de chargement (affiche un spinner pendant les requêtes) */
   isLoading: boolean = false;
+  
+  // Propriétés de tri
+  sortColumn: string = 'designation';
+  sortDirection: 'asc' | 'desc' = 'asc';
 
   // ============================================================
   //  CONTRÔLE DES MODALES
@@ -120,12 +124,48 @@ export class ModelesComponent implements OnInit {
    * @returns Liste filtrée des modèles
    */
   get filtered() {
-    if (!this.searchTerm) return this.modeles;
-    return this.modeles.filter(m =>
-      m.designation.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
-      m.marque.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
-      m.type_vehicule.toLowerCase().includes(this.searchTerm.toLowerCase())
-    );
+    let result = this.modeles;
+    
+    if (this.searchTerm) {
+      result = result.filter(m =>
+        m.designation.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
+        m.marque.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
+        m.type_vehicule.toLowerCase().includes(this.searchTerm.toLowerCase())
+      );
+    }
+    
+    return this.sortData(result);
+  }
+
+  sortData(data: Modele[]): Modele[] {
+    return [...data].sort((a, b) => {
+      let comparison = 0;
+
+      switch (this.sortColumn) {
+        case 'designation':
+          comparison = a.designation.localeCompare(b.designation);
+          break;
+        case 'marque':
+          comparison = a.marque.localeCompare(b.marque);
+          break;
+        case 'type_vehicule':
+          comparison = a.type_vehicule.localeCompare(b.type_vehicule);
+          break;
+        default:
+          comparison = 0;
+      }
+
+      return this.sortDirection === 'asc' ? comparison : -comparison;
+    });
+  }
+
+  changeSortColumn(column: string) {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
   }
 
   // ============================================================

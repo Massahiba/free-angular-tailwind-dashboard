@@ -45,6 +45,10 @@ export class UtilisateursComponent implements OnInit, OnDestroy {
   /**  Terme de recherche entré par l'utilisateur */
   searchTerm: string = '';
   
+  // Propriétés de tri
+  sortColumn: string = 'username';
+  sortDirection: 'asc' | 'desc' = 'asc';
+  
   // ============================================================
   //  CONTRÔLE DES MODALES
   // ============================================================
@@ -175,17 +179,53 @@ export class UtilisateursComponent implements OnInit, OnDestroy {
    * @returns Liste filtrée des utilisateurs
    */
   get filteredUtilisateurs(): Utilisateur[] {
-    if (!this.searchTerm || this.searchTerm.trim() === '') {
-      return this.utilisateurs;
+    let filtered = this.utilisateurs;
+    
+    if (this.searchTerm && this.searchTerm.trim() !== '') {
+      const term = this.searchTerm.toLowerCase();
+      filtered = filtered.filter(u =>
+        (u.first_name?.toLowerCase().includes(term) || false) ||
+        (u.last_name?.toLowerCase().includes(term) || false) ||
+        (u.email.toLowerCase().includes(term)) ||
+        (u.username.toLowerCase().includes(term))
+      );
     }
     
-    const term = this.searchTerm.toLowerCase();
-    return this.utilisateurs.filter(u =>
-      (u.first_name?.toLowerCase().includes(term) || false) ||
-      (u.last_name?.toLowerCase().includes(term) || false) ||
-      (u.email.toLowerCase().includes(term)) ||
-      (u.username.toLowerCase().includes(term))
-    );
+    return this.sortData(filtered);
+  }
+
+  sortData(data: Utilisateur[]): Utilisateur[] {
+    return [...data].sort((a, b) => {
+      let comparison = 0;
+
+      switch (this.sortColumn) {
+        case 'username':
+          comparison = a.username.localeCompare(b.username);
+          break;
+        case 'first_name':
+          comparison = (a.first_name || '').localeCompare(b.first_name || '');
+          break;
+        case 'last_name':
+          comparison = (a.last_name || '').localeCompare(b.last_name || '');
+          break;
+        case 'email':
+          comparison = a.email.localeCompare(b.email);
+          break;
+        default:
+          comparison = 0;
+      }
+
+      return this.sortDirection === 'asc' ? comparison : -comparison;
+    });
+  }
+
+  changeSortColumn(column: string) {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
   }
 
   // ============================================================

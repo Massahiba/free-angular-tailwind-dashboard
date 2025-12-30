@@ -49,6 +49,12 @@ export class PannesComponent implements OnInit, OnDestroy {
 
   /** Message de succès */
   successMessage: string = '';
+
+  /** Colonne de tri actuelle */
+  sortColumn: string = 'date_panne';
+  
+  /** Direction du tri (asc = ascendant, desc = descendant) */
+  sortDirection: 'asc' | 'desc' = 'desc';
   
   /** Terme de recherche entré par l'utilisateur */
   searchTerm: string = '';
@@ -298,6 +304,46 @@ export class PannesComponent implements OnInit, OnDestroy {
       );
     }
     
+    return this.sortPannesData(filtered);
+  }
+
+  sortPannesData(data: Panne[]): Panne[] {
+    return [...data].sort((a, b) => {
+      let comparison = 0;
+
+      switch (this.sortColumn) {
+        case 'date_panne':
+          comparison = new Date(a.date_panne).getTime() - new Date(b.date_panne).getTime();
+          break;
+        case 'vehicule':
+          comparison = this.getVehiculeLabel(a.vehicule).localeCompare(this.getVehiculeLabel(b.vehicule));
+          break;
+        case 'gravite':
+          const graviteOrder: { [key: string]: number } = { 'critique': 3, 'majeure': 2, 'mineure': 1 };
+          comparison = (graviteOrder[a.gravite] || 0) - (graviteOrder[b.gravite] || 0);
+          break;
+        case 'statut':
+          comparison = (a.statut || '').localeCompare(b.statut || '');
+          break;
+        default:
+          comparison = new Date(b.date_panne).getTime() - new Date(a.date_panne).getTime();
+      }
+
+      return this.sortDirection === 'asc' ? comparison : -comparison;
+    });
+  }
+
+  changeSortColumn(column: string) {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'desc';
+    }
+  }
+
+  /** Ancien tri - conservé comme fallback */
+  sortOld(filtered: Panne[]): Panne[] {
     // Tri par date décroissante (plus récent en premier), puis par gravité
     return filtered.sort((a, b) => {
       // D'abord par date de panne décroissante

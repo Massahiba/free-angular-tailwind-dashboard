@@ -32,13 +32,48 @@
       <table class="w-full text-sm text-gray-700 dark:text-gray-300">
         <thead class="bg-gray-100 dark:bg-gray-700 border-b">
           <tr>
-            <th class="px-4 py-3 text-left">Lieu</th>
-            <th class="px-4 py-3 text-left">Chef Mission</th>
+            <th class="px-4 py-3 text-left cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-600 transition" (click)="changeSortColumn('lieu')">
+              <div class="flex items-center gap-2">
+                <span>Lieu</span>
+                <svg *ngIf="sortColumn === 'lieu'" class="w-4 h-4" [class.rotate-180]="sortDirection === 'desc'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>
+                </svg>
+              </div>
+            </th>
+            <th class="px-4 py-3 text-left cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-600 transition" (click)="changeSortColumn('chef_mission')">
+              <div class="flex items-center gap-2">
+                <span>Chef Mission</span>
+                <svg *ngIf="sortColumn === 'chef_mission'" class="w-4 h-4" [class.rotate-180]="sortDirection === 'desc'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>
+                </svg>
+              </div>
+            </th>
             <th class="px-4 py-3 text-left">Conducteur</th>
             <th class="px-4 py-3 text-left">Direction</th>
-            <th class="px-4 py-3 text-left">Véhicule</th>
-            <th class="px-4 py-3 text-center">Début</th>
-            <th class="px-4 py-3 text-center">Fin</th>
+            <th class="px-4 py-3 text-left cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-600 transition" (click)="changeSortColumn('vehicule')">
+              <div class="flex items-center gap-2">
+                <span>Véhicule</span>
+                <svg *ngIf="sortColumn === 'vehicule'" class="w-4 h-4" [class.rotate-180]="sortDirection === 'desc'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>
+                </svg>
+              </div>
+            </th>
+            <th class="px-4 py-3 text-center cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-600 transition" (click)="changeSortColumn('date_debut')">
+              <div class="flex items-center justify-center gap-2">
+                <span>Début</span>
+                <svg *ngIf="sortColumn === 'date_debut'" class="w-4 h-4" [class.rotate-180]="sortDirection === 'desc'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>
+                </svg>
+              </div>
+            </th>
+            <th class="px-4 py-3 text-center cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-600 transition" (click)="changeSortColumn('date_fin')">
+              <div class="flex items-center justify-center gap-2">
+                <span>Fin</span>
+                <svg *ngIf="sortColumn === 'date_fin'" class="w-4 h-4" [class.rotate-180]="sortDirection === 'desc'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>
+                </svg>
+              </div>
+            </th>
             <th class="px-4 py-3 text-center">Durée</th>
             <th class="px-4 py-3 text-center">Actions</th>
           </tr>

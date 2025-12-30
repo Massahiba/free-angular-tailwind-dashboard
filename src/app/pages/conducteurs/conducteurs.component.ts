@@ -26,6 +26,12 @@ export class ConducteursComponent implements OnInit, OnDestroy {
   isLoading: boolean = false;
   filterDisponibilite: 'tous' | 'disponibles' | 'indisponibles' = 'tous';
 
+  /** Colonne de tri actuelle */
+  sortColumn: string = 'nom';
+  
+  /** Direction du tri (asc = ascendant, desc = descendant) */
+  sortDirection: 'asc' | 'desc' = 'asc';
+
   showModal: boolean = false;
   showDeleteModal: boolean = false;
   isEditMode: boolean = false;
@@ -140,12 +146,51 @@ export class ConducteursComponent implements OnInit, OnDestroy {
   }
 
   get filtered() {
-    if (!this.searchTerm) return this.conducteurs;
-    return this.conducteurs.filter(c =>
-      c.nom.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
-      c.prenom.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
-      c.email?.toLowerCase().includes(this.searchTerm.toLowerCase())
-    );
+    let result = this.conducteurs;
+    
+    if (this.searchTerm) {
+      result = result.filter(c =>
+        c.nom.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
+        c.prenom.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
+        c.email?.toLowerCase().includes(this.searchTerm.toLowerCase())
+      );
+    }
+    
+    return this.sortData(result);
+  }
+
+  sortData(data: Conducteur[]): Conducteur[] {
+    return [...data].sort((a, b) => {
+      let comparison = 0;
+
+      switch (this.sortColumn) {
+        case 'nom':
+          comparison = a.nom.localeCompare(b.nom);
+          break;
+        case 'prenom':
+          comparison = a.prenom.localeCompare(b.prenom);
+          break;
+        case 'telephone':
+          comparison = (a.telephone || '').localeCompare(b.telephone || '');
+          break;
+        case 'disponible':
+          comparison = (a.disponible ? 1 : 0) - (b.disponible ? 1 : 0);
+          break;
+        default:
+          comparison = 0;
+      }
+
+      return this.sortDirection === 'asc' ? comparison : -comparison;
+    });
+  }
+
+  changeSortColumn(column: string) {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'asc';
+    }
   }
 
   openCreateModal() {

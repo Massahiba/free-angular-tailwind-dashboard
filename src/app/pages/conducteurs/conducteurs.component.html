@@ -64,12 +64,40 @@
       <table *ngIf="filtered.length > 0" class="w-full text-sm text-gray-700 dark:text-gray-300">
         <thead class="bg-gray-100 dark:bg-gray-700 border-b">
           <tr>
-            <th class="px-4 py-3 text-left">Nom</th>
-            <th class="px-4 py-3 text-left">Prénom</th>
+            <th class="px-4 py-3 text-left cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-600 transition" (click)="changeSortColumn('nom')">
+              <div class="flex items-center gap-2">
+                <span>Nom</span>
+                <svg *ngIf="sortColumn === 'nom'" class="w-4 h-4" [class.rotate-180]="sortDirection === 'desc'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>
+                </svg>
+              </div>
+            </th>
+            <th class="px-4 py-3 text-left cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-600 transition" (click)="changeSortColumn('prenom')">
+              <div class="flex items-center gap-2">
+                <span>Prénom</span>
+                <svg *ngIf="sortColumn === 'prenom'" class="w-4 h-4" [class.rotate-180]="sortDirection === 'desc'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>
+                </svg>
+              </div>
+            </th>
             <th class="px-4 py-3 text-left">Email</th>
-            <th class="px-4 py-3 text-left">Téléphone</th>
+            <th class="px-4 py-3 text-left cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-600 transition" (click)="changeSortColumn('telephone')">
+              <div class="flex items-center gap-2">
+                <span>Téléphone</span>
+                <svg *ngIf="sortColumn === 'telephone'" class="w-4 h-4" [class.rotate-180]="sortDirection === 'desc'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>
+                </svg>
+              </div>
+            </th>
             <th class="px-4 py-3 text-left">Statut</th>
-            <th class="px-4 py-3 text-left">Disponibilité</th>
+            <th class="px-4 py-3 text-left cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-600 transition" (click)="changeSortColumn('disponible')">
+              <div class="flex items-center gap-2">
+                <span>Disponibilité</span>
+                <svg *ngIf="sortColumn === 'disponible'" class="w-4 h-4" [class.rotate-180]="sortDirection === 'desc'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>
+                </svg>
+              </div>
+            </th>
             <th class="px-4 py-3 text-center">Actions</th>
           </tr>
         </thead>

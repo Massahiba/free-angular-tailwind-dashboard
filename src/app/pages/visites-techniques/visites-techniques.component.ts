@@ -50,6 +50,10 @@ export class VisistesTechniquesComponent implements OnInit, OnDestroy {
   /**  Message de succès */
   successMessage: string = '';
   
+  // Propriétés de tri
+  sortColumn: string = 'date_visite';
+  sortDirection: 'asc' | 'desc' = 'desc';
+  
   /**  Terme de recherche entré par l'utilisateur */
   searchTerm: string = '';
   
@@ -214,15 +218,38 @@ export class VisistesTechniquesComponent implements OnInit, OnDestroy {
       );
     }
     
-    // Tri par véhicule puis par date décroissante (plus récent en premier)
-    return filtered.sort((a, b) => {
-      // D'abord par véhicule
-      if (a.vehicule !== b.vehicule) {
-        return a.vehicule - b.vehicule;
+    return this.sortData(filtered);
+  }
+
+  sortData(data: VisiteTechnique[]): VisiteTechnique[] {
+    return [...data].sort((a, b) => {
+      let comparison = 0;
+
+      switch (this.sortColumn) {
+        case 'date_visite':
+          comparison = new Date(a.date_visite).getTime() - new Date(b.date_visite).getTime();
+          break;
+        case 'vehicule':
+          comparison = this.getVehiculeLabel(a.vehicule).localeCompare(this.getVehiculeLabel(b.vehicule));
+          break;
+        case 'statut':
+          comparison = this.getStatutVisite(a).localeCompare(this.getStatutVisite(b));
+          break;
+        default:
+          comparison = 0;
       }
-      // Puis par date décroissante
-      return new Date(b.date_visite).getTime() - new Date(a.date_visite).getTime();
+
+      return this.sortDirection === 'asc' ? comparison : -comparison;
     });
+  }
+
+  changeSortColumn(column: string) {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'desc';
+    }
   }
 
   // ============================================================

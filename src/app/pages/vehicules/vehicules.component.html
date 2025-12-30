@@ -59,11 +59,32 @@
       <table *ngIf="filtered.length > 0" class="w-full text-sm text-gray-700 dark:text-gray-300">
         <thead class="bg-gray-100 dark:bg-gray-700 border-b">
           <tr>
-            <th class="px-4 py-3 text-left">Immatriculation</th>
-            <th class="px-4 py-3 text-left">Modèle</th>
+            <th class="px-4 py-3 text-left cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-600 transition" (click)="changeSortColumn('immatriculation')">
+              <div class="flex items-center gap-2">
+                <span>Immatriculation</span>
+                <svg *ngIf="sortColumn === 'immatriculation'" class="w-4 h-4" [class.rotate-180]="sortDirection === 'desc'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>
+                </svg>
+              </div>
+            </th>
+            <th class="px-4 py-3 text-left cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-600 transition" (click)="changeSortColumn('modele')">
+              <div class="flex items-center gap-2">
+                <span>Modèle</span>
+                <svg *ngIf="sortColumn === 'modele'" class="w-4 h-4" [class.rotate-180]="sortDirection === 'desc'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>
+                </svg>
+              </div>
+            </th>
             <th class="px-4 py-3 text-left">Kilométrage</th>
             <th class="px-4 py-3 text-left">Carburant</th>
-            <th class="px-4 py-3 text-left">Disponibilité</th>
+            <th class="px-4 py-3 text-left cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-600 transition" (click)="changeSortColumn('disponibilite')">
+              <div class="flex items-center gap-2">
+                <span>Disponibilité</span>
+                <svg *ngIf="sortColumn === 'disponibilite'" class="w-4 h-4" [class.rotate-180]="sortDirection === 'desc'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7"></path>
+                </svg>
+              </div>
+            </th>
             <th class="px-4 py-3 text-left">Dernière Visite</th>
             <th class="px-4 py-3 text-center">Actions</th>
           </tr>

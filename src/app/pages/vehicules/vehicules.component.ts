@@ -42,6 +42,12 @@ export class VehiculesComponent implements OnInit {
   /** Filtre de disponibilité */
   filterDisponibilite: 'tous' | 'disponibles' | 'indisponibles' = 'tous';
 
+  /** Colonne de tri actuelle */
+  sortColumn: string = 'date_creation';
+  
+  /** Direction du tri (asc = ascendant, desc = descendant) */
+  sortDirection: 'asc' | 'desc' = 'desc';
+
   // ============================================================
   //  CONTRÔLE DES MODALES
   // ============================================================
@@ -179,10 +185,57 @@ export class VehiculesComponent implements OnInit {
    * @returns Liste filtrée des véhicules
    */
   get filtered() {
-    if (!this.searchTerm) return this.vehicules;
-    return this.vehicules.filter(v =>
-      v.immatriculation.toLowerCase().includes(this.searchTerm.toLowerCase())
-    );
+    let result = this.vehicules;
+    
+    if (this.searchTerm) {
+      result = result.filter(v =>
+        v.immatriculation.toLowerCase().includes(this.searchTerm.toLowerCase())
+      );
+    }
+    
+    return this.sortData(result);
+  }
+
+  /**
+   * Trie les données selon la colonne et la direction
+   */
+  sortData(data: Vehicule[]): Vehicule[] {
+    return [...data].sort((a, b) => {
+      let comparison = 0;
+
+      switch (this.sortColumn) {
+        case 'immatriculation':
+          comparison = a.immatriculation.localeCompare(b.immatriculation);
+          break;
+        case 'modele':
+          comparison = (a.modele_info || '').localeCompare(b.modele_info || '');
+          break;
+        case 'disponibilite':
+          comparison = (a.estDisponibilite ? 1 : 0) - (b.estDisponibilite ? 1 : 0);
+          break;
+        case 'date_creation':
+          const dateA = a.date_creation ? new Date(a.date_creation).getTime() : 0;
+          const dateB = b.date_creation ? new Date(b.date_creation).getTime() : 0;
+          comparison = dateA - dateB;
+          break;
+        default:
+          comparison = 0;
+      }
+
+      return this.sortDirection === 'asc' ? comparison : -comparison;
+    });
+  }
+
+  /**
+   * Change le tri ou inverse la direction si la même colonne est cliquée
+   */
+  changeSortColumn(column: string) {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'desc';
+    }
   }
 
   // ============================================================

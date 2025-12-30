@@ -48,8 +48,40 @@
       <table *ngIf="filteredUtilisateurs.length > 0" class="w-full text-sm text-gray-700 dark:text-gray-300">
         <thead class="bg-gray-100 dark:bg-gray-700 border-b">
           <tr>
-            <th class="px-4 py-3 text-left">Nom</th>
-            <th class="px-4 py-3 text-left">Email</th>
+            <th class="px-4 py-3 text-left cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-600 transition"
+                (click)="changeSortColumn('first_name')">
+              <div class="flex items-center gap-2">
+                Nom
+                <svg 
+                  *ngIf="sortColumn === 'first_name'"
+                  xmlns="http://www.w3.org/2000/svg" 
+                  class="h-4 w-4 transition-transform"
+                  [class.rotate-180]="sortDirection === 'desc'"
+                  fill="none" 
+                  viewBox="0 0 24 24" 
+                  stroke="currentColor"
+                >
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
+                </svg>
+              </div>
+            </th>
+            <th class="px-4 py-3 text-left cursor-pointer hover:bg-gray-200 dark:hover:bg-gray-600 transition"
+                (click)="changeSortColumn('email')">
+              <div class="flex items-center gap-2">
+                Email
+                <svg 
+                  *ngIf="sortColumn === 'email'"
+                  xmlns="http://www.w3.org/2000/svg" 
+                  class="h-4 w-4 transition-transform"
+                  [class.rotate-180]="sortDirection === 'desc'"
+                  fill="none" 
+                  viewBox="0 0 24 24" 
+                  stroke="currentColor"
+                >
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
+                </svg>
+              </div>
+            </th>
             <th class="px-4 py-3 text-left">Téléphone</th>
             <th class="px-4 py-3 text-left">Rôle</th>
             <th class="px-4 py-3 text-left">Statut</th>

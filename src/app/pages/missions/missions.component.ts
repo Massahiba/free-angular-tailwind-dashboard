@@ -30,6 +30,12 @@ export class MissionsComponent implements OnInit, OnDestroy {
   searchTerm: string = '';
   isLoading: boolean = false;
 
+  /** Colonne de tri actuelle */
+  sortColumn: string = 'date_debut';
+  
+  /** Direction du tri (asc = ascendant, desc = descendant) */
+  sortDirection: 'asc' | 'desc' = 'desc';
+
   showModal: boolean = false;
   showDeleteModal: boolean = false;
   isEditMode: boolean = false;
@@ -150,16 +156,68 @@ export class MissionsComponent implements OnInit, OnDestroy {
    * Filtre les missions selon le terme de recherche
    */
   get filtered() {
-    if (!this.searchTerm) return this.missions;
-    const term = this.searchTerm.toLowerCase();
-    return this.missions.filter(m =>
-      m.lieu.toLowerCase().includes(term) ||
-      m.chef_mission.toLowerCase().includes(term) ||
-      m.direction_libelle?.toLowerCase().includes(term) ||
-      m.vehicule_immat?.toLowerCase().includes(term) ||
-      m.conducteur_nom?.toLowerCase().includes(term) ||
-      m.conducteur_prenom?.toLowerCase().includes(term)
-    );
+    let result = this.missions;
+    
+    if (this.searchTerm) {
+      const term = this.searchTerm.toLowerCase();
+      result = result.filter(m =>
+        m.lieu.toLowerCase().includes(term) ||
+        m.chef_mission.toLowerCase().includes(term) ||
+        m.direction_libelle?.toLowerCase().includes(term) ||
+        m.vehicule_immat?.toLowerCase().includes(term) ||
+        m.conducteur_nom?.toLowerCase().includes(term) ||
+        m.conducteur_prenom?.toLowerCase().includes(term)
+      );
+    }
+    
+    return this.sortData(result);
+  }
+
+  /**
+   * Trie les données selon la colonne et la direction
+   */
+  sortData(data: MissionList[]): MissionList[] {
+    return [...data].sort((a, b) => {
+      let comparison = 0;
+
+      switch (this.sortColumn) {
+        case 'lieu':
+          comparison = a.lieu.localeCompare(b.lieu);
+          break;
+        case 'chef_mission':
+          comparison = a.chef_mission.localeCompare(b.chef_mission);
+          break;
+        case 'vehicule':
+          comparison = (a.vehicule_immat || '').localeCompare(b.vehicule_immat || '');
+          break;
+        case 'date_debut':
+          const dateDebutA = new Date(a.date_debut).getTime();
+          const dateDebutB = new Date(b.date_debut).getTime();
+          comparison = dateDebutA - dateDebutB;
+          break;
+        case 'date_fin':
+          const dateFinA = new Date(a.date_fin).getTime();
+          const dateFinB = new Date(b.date_fin).getTime();
+          comparison = dateFinA - dateFinB;
+          break;
+        default:
+          comparison = 0;
+      }
+
+      return this.sortDirection === 'asc' ? comparison : -comparison;
+    });
+  }
+
+  /**
+   * Change le tri ou inverse la direction si la même colonne est cliquée
+   */
+  changeSortColumn(column: string) {
+    if (this.sortColumn === column) {
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      this.sortColumn = column;
+      this.sortDirection = 'desc';
+    }
   }
 
   /**
