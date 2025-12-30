@@ -1,45 +1,100 @@
 <div class="space-y-6">
   <app-page-breadcrumb pageTitle="Dotations Carburant" />
 
+  <!-- Messages de succès/erreur -->
+  <div *ngIf="successMessage" class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded relative dark:bg-green-900 dark:border-green-700 dark:text-green-200" role="alert">
+    <span class="block sm:inline">{{ successMessage }}</span>
+  </div>
+
+  <div *ngIf="errorMessage" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative dark:bg-red-900 dark:border-red-700 dark:text-red-200" role="alert">
+    <span class="block sm:inline">{{ errorMessage }}</span>
+  </div>
+
   <app-component-card title="Gestion des Dotations Carburant" desc="Allocation et suivi des dotations en carburant pour les véhicules.">
-    <!-- Search and Add Button -->
-    <div class="flex flex-col sm:flex-row gap-4 mb-6">
-      <input
-        type="text"
-        placeholder="Rechercher par type..."
-        [(ngModel)]="searchTerm"
-        class="flex-1 px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-      />
+    
+    <!-- Filtres et bouton d'ajout -->
+    <div class="flex flex-col lg:flex-row gap-4 mb-6">
+      
+      <!-- Filtre par type -->
+      <select
+        [(ngModel)]="selectedTypeFilter"
+        (ngModelChange)="applyFilters()"
+        class="px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+      >
+        <option value="">Tous les types</option>
+        <option value="MISSION">Mission</option>
+        <option value="VILLE">Ville</option>
+      </select>
+
+      <!-- Filtre par véhicule -->
+      <select
+        [(ngModel)]="selectedVehiculeFilter"
+        (ngModelChange)="applyFilters()"
+        class="px-4 py-2 border rounded-lg dark:bg-gray-700 dark:border-gray-600 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+      >
+        <option [value]="null">Tous les véhicules</option>
+        <option *ngFor="let vehicule of vehicules" [value]="vehicule.id">
+          {{ vehicule.immatriculation }}
+        </option>
+      </select>
+
+      <!-- Bouton ajouter -->
       <button
         (click)="openCreateModal()"
-        class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 transition"
+        class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 dark:bg-blue-700 dark:hover:bg-blue-600 transition whitespace-nowrap ml-auto"
       >
         + Ajouter
       </button>
     </div>
 
+    <!-- État de chargement -->
+    <div *ngIf="isLoading" class="flex justify-center items-center py-8">
+      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+    </div>
+
     <!-- Table -->
-    <div class="overflow-x-auto">
-      <table class="w-full text-sm text-gray-700 dark:text-gray-300">
+    <div *ngIf="!isLoading" class="overflow-x-auto">
+      
+      <!-- État vide -->
+      <div *ngIf="filtered.length === 0" class="text-center py-8 text-gray-500 dark:text-gray-400">
+        <p class="text-lg">Aucune dotation trouvée.</p>
+        <p class="text-sm mt-2">Commencez par ajouter une dotation de carburant.</p>
+      </div>
+
+      <!-- Contenu de la table -->
+      <table *ngIf="filtered.length > 0" class="w-full text-sm text-gray-700 dark:text-gray-300">
         <thead class="bg-gray-100 dark:bg-gray-700 border-b">
           <tr>
-            <th class="px-4 py-3 text-left">Véhicule ID</th>
+            <th class="px-4 py-3 text-left">Véhicule</th>
             <th class="px-4 py-3 text-left">Montant</th>
             <th class="px-4 py-3 text-left">Type</th>
-            <th class="px-4 py-3 text-left">Mission ID</th>
+            <th class="px-4 py-3 text-left">Mission</th>
+            <th class="px-4 py-3 text-left">Date Création</th>
             <th class="px-4 py-3 text-center">Actions</th>
           </tr>
         </thead>
         <tbody>
           <tr *ngFor="let dotation of filtered" class="border-b hover:bg-gray-50 dark:hover:bg-gray-700">
-            <td class="px-4 py-3">{{ dotation.vehicule_id }}</td>
-            <td class="px-4 py-3 font-semibold">{{ dotation.montant }} FCFA</td>
+            <td class="px-4 py-3 font-semibold">
+              {{ dotation.vehicule_immat || 'Véhicule #' + dotation.vehicule }}
+            </td>
+            <td class="px-4 py-3 font-bold text-green-600 dark:text-green-400">
+              {{ dotation.montant }} FCFA
+            </td>
             <td class="px-4 py-3">
               <app-badge [color]="getTypeBadgeColor(dotation.type_dotation)">
                 {{ dotation.type_dotation }}
               </app-badge>
             </td>
-            <td class="px-4 py-3">{{ dotation.mission_id || '-' }}</td>
+            <td class="px-4 py-3">
+              <span *ngIf="dotation.type_dotation === 'MISSION'" class="text-sm">
+                {{ getMissionDetails(dotation) }}
+              </span>
+              <span *ngIf="dotation.type_dotation !== 'MISSION'" class="text-gray-400">-</span>
+            </td>
+            <td class="px-4 py-3">
+              {{ dotation.date_creation ? (dotation.date_creation | date:'short') : '-' }}
+            </td>
             <td class="px-4 py-3 text-center space-x-2">
               <button
                 (click)="openEditModal(dotation)"
@@ -65,15 +120,10 @@
         </tbody>
       </table>
     </div>
-
-    <!-- Empty State -->
-    <div *ngIf="filtered.length === 0" class="text-center py-8 text-gray-500 dark:text-gray-400">
-      Aucune dotation trouvée
-    </div>
   </app-component-card>
 </div>
 
-<!-- Create/Edit Modal -->
+<!-- Modale Création/Édition -->
 <app-modal
   [isOpen]="showModal"
   [title]="isEditMode ? 'Modifier Dotation' : 'Ajouter Dotation'"
@@ -84,15 +134,52 @@
   (action)="saveData()"
 >
   <div class="space-y-4">
+    
+    <!-- Type de dotation (EN PREMIER) -->
     <app-form-field
-      label="Véhicule ID"
-      type="number"
+      label="Type Dotation"
+      type="select"
       [required]="true"
-      [(ngModel)]="formData.vehicule_id"
-      [error]="errors['vehicule_id']"
-      [min]="1"
-    ></app-form-field>
+      [(ngModel)]="formData.type_dotation"
+      [error]="errors['type_dotation']"
+    >
+      <option value="MISSION">Mission</option>
+      <option value="VILLE">Circulation en ville</option>
+    </app-form-field>
 
+    <!-- Mission (uniquement si type MISSION) -->
+    <div *ngIf="formData.type_dotation === 'MISSION'" class="animate-fadeIn">
+      <app-form-field
+        label="Mission"
+        type="select"
+        [required]="true"
+        [(ngModel)]="formData.mission"
+        [error]="errors['mission']"
+      >
+        <option [value]="null" disabled selected>Sélectionner une mission</option>
+        <option *ngFor="let mission of missions" [value]="mission.id">
+          {{ mission.lieu }} | {{ mission.date_debut | date:'dd/MM/yyyy' }} → {{ mission.date_fin | date:'dd/MM/yyyy' }}
+        </option>
+      </app-form-field>
+    </div>
+
+    <!-- Véhicule (uniquement si type VILLE) -->
+    <div *ngIf="formData.type_dotation === 'VILLE'" class="animate-fadeIn">
+      <app-form-field
+        label="Véhicule"
+        type="select"
+        [required]="true"
+        [(ngModel)]="formData.vehicule"
+        [error]="errors['vehicule']"
+      >
+        <option [value]="0" disabled>Sélectionner un véhicule</option>
+        <option *ngFor="let vehicule of vehicules" [value]="vehicule.id">
+          {{ vehicule.immatriculation }} - {{ vehicule.modele_info || 'Modèle #' + vehicule.modele }}
+        </option>
+      </app-form-field>
+    </div>
+
+    <!-- Montant -->
     <app-form-field
       label="Montant (FCFA)"
       type="number"
@@ -104,32 +191,10 @@
       placeholder="ex: 50000"
     ></app-form-field>
 
-    <app-form-field
-      label="Type Dotation"
-      type="select"
-      [(ngModel)]="formData.type_dotation"
-    >
-      <option value="MISSION">Mission</option>
-      <option value="VILLE">Ville</option>
-    </app-form-field>
-
-    <app-form-field
-      label="Mission ID"
-      type="number"
-      [(ngModel)]="formData.mission_id"
-      [min]="0"
-      placeholder="Facultatif"
-    ></app-form-field>
-
-    <app-form-field
-      label="Date Dotation"
-      type="date"
-      [(ngModel)]="formData.date_dotation"
-    ></app-form-field>
   </div>
 </app-modal>
 
-<!-- Delete Modal -->
+<!-- Modale de confirmation de suppression -->
 <app-modal
   [isOpen]="showDeleteModal"
   title="Confirmer la suppression"
@@ -141,7 +206,8 @@
   (action)="deleteData()"
 >
   <p class="text-gray-600 dark:text-gray-400 mb-4">
-    Êtes-vous sûr de vouloir supprimer la dotation de <strong>{{ selectedDotation?.montant }} FCFA</strong>?
+    Êtes-vous sûr de vouloir supprimer la dotation de <strong>{{ selectedDotation?.montant }} FCFA</strong> 
+    pour le véhicule <strong>{{ selectedDotation?.vehicule_immat }}</strong>?
   </p>
-  <p class="text-sm text-gray-500">Cette action ne peut pas être annulée.</p>
+  <p class="text-sm text-gray-500 dark:text-gray-400">Cette action ne peut pas être annulée.</p>
 </app-modal>

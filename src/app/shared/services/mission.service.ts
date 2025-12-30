@@ -19,6 +19,7 @@ export interface MissionList {
   duree_jours?: number;              // Calculé par le backend
   direction_libelle?: string;        // Nom de la direction (lecture seule)
   vehicule_immat?: string;           // Immatriculation du véhicule (lecture seule)
+  vehicule?: number;                 // ID du véhicule
   conducteur_nom?: string;           // Nom du conducteur (lecture seule)
   conducteur_prenom?: string;        // Prénom du conducteur (lecture seule)
 }
