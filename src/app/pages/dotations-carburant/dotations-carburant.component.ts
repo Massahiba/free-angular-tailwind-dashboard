@@ -65,6 +65,12 @@ export class DotationsCarburantComponent implements OnInit, OnDestroy {
   /** Filtre par type de dotation ('ALL' = toutes) */
   private _selectedTypeFilter: string = 'ALL';
 
+  /** Colonne de tri actuelle */
+  sortColumn: string = 'date_creation';
+  
+  /** Direction du tri (asc = ascendant, desc = descendant) */
+  sortDirection: 'asc' | 'desc' = 'desc';
+
   get selectedVehiculeFilter(): number {
     return this._selectedVehiculeFilter;
   }
@@ -185,7 +191,52 @@ export class DotationsCarburantComponent implements OnInit, OnDestroy {
       result = result.filter(d => Number(d.vehicule) === vehiculeFilterId);
     }
 
-    return result;
+    // Tri des résultats
+    return this.sortData(result);
+  }
+
+  /**
+   * Trie les données selon la colonne et la direction
+   */
+  sortData(data: DotationCarburant[]): DotationCarburant[] {
+    return [...data].sort((a, b) => {
+      let comparison = 0;
+
+      switch (this.sortColumn) {
+        case 'vehicule':
+          comparison = (a.vehicule_immat || '').localeCompare(b.vehicule_immat || '');
+          break;
+        case 'montant':
+          comparison = Number(a.montant) - Number(b.montant);
+          break;
+        case 'type':
+          comparison = a.type_dotation.localeCompare(b.type_dotation);
+          break;
+        case 'date_creation':
+          const dateA = a.date_creation ? new Date(a.date_creation).getTime() : 0;
+          const dateB = b.date_creation ? new Date(b.date_creation).getTime() : 0;
+          comparison = dateA - dateB;
+          break;
+        default:
+          comparison = 0;
+      }
+
+      return this.sortDirection === 'asc' ? comparison : -comparison;
+    });
+  }
+
+  /**
+   * Change le tri ou inverse la direction si la même colonne est cliquée
+   */
+  changeSortColumn(column: string) {
+    if (this.sortColumn === column) {
+      // Si on clique sur la même colonne, inverser la direction
+      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+    } else {
+      // Nouvelle colonne, trier en ordre descendant par défaut
+      this.sortColumn = column;
+      this.sortDirection = 'desc';
+    }
   }
 
   /**
